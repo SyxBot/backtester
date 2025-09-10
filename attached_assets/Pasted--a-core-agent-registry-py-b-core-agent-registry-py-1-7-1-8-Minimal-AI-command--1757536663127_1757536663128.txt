@@ -1,0 +1,452 @@
+--- a/core/agent/registry.py
++++ b/core/agent/registry.py
+@@ -1,7 +1,8 @@
+ """Minimal AI command registry for strategy operations."""
+ 
+ import json
++import os
+ from typing import Dict, Any, Optional
+-from ..backtester import run_backtest
+-from ..optimizer import grid_search
++from ..bridge.node_bridge import bridge
+ 
+ class CommandRegistry:
+@@ -31,11 +32,11 @@ class CommandRegistry:
+     
+     def run_backtest(self, strategy_id: str, params: Optional[Dict] = None) -> Dict[str, Any]:
+         """Run backtest for strategy with given parameters."""
+-        return run_backtest(strategy_id, params or {})
++        return bridge.run_backtest(strategy_id, params or {})
+     
+     def grid_search(self, strategy_id: str, param_grid: Dict, max_runs: int = 10) -> Dict[str, Any]:
+         """Run parameter optimization via grid search."""
+-        return grid_search(strategy_id, param_grid, max_runs)
++        return bridge.grid_search(strategy_id, param_grid, max_runs)
+     
+     def export_last_results(self) -> Dict[str, Any]:
+         """Export the last run results."""
+         if not self.last_results:
+             return {'status': 'error', 'message': 'No results to export'}
+         
++        # Check for actual artifacts in runs directory
++        runs_dir = 'runs'
++        if os.path.exists(runs_dir):
++            files = [f for f in os.listdir(runs_dir) if f.endswith('.csv') or f.endswith('.json')]
++            if files:
++                latest_file = max([os.path.join(runs_dir, f) for f in files], key=os.path.getctime)
++                return {
++                    'status': 'success',
++                    'data': self.last_results,
++                    'artifact_path': latest_file,
++                    'message': f'Results available at: {latest_file}'
++                }
++        
+         return {
+             'status': 'success',
+             'data': self.last_results,
+-            'exported_at': json.dumps({'timestamp': 'now'})
++            'message': 'Last results exported (no artifacts found)'
+         }
+
+--- a/core/agent/runner.py
++++ b/core/agent/runner.py
+@@ -2,7 +2,11 @@
+ 
+ import asyncio
+ import json
++import threading
++import time
+ from typing import Dict, Any
++from concurrent.futures import ThreadPoolExecutor
+ from .registry import registry
+ 
+ class TaskRunner:
+@@ -10,7 +14,12 @@ class TaskRunner:
+     
+     def __init__(self):
+         self.running_tasks = {}
++        self.executor = ThreadPoolExecutor(max_workers=2)
++        self.session_calls = 0
++        self.last_call_time = 0
++        self.max_calls = 10
++        self.cooldown_seconds = 5
+     
+     async def run_command(self, command: str, **kwargs) -> Dict[str, Any]:
+         """Run command asynchronously."""
+@@ -29,7 +38,26 @@ class TaskRunner:
+     
+     def run_command_sync(self, command: str, **kwargs) -> Dict[str, Any]:
+         """Run command synchronously for UI integration."""
++        # Rate limiting (SB-15)
++        if self._is_rate_limited():
++            return {
++                'status': 'error',
++                'message': 'Rate limited: too many calls per session'
++            }
++        
++        self._update_rate_limit()
+         return registry.execute(command, **kwargs)
++    
++    def _is_rate_limited(self) -> bool:
++        """Check if rate limited."""
++        current_time = time.time()
++        if current_time - self.last_call_time < self.cooldown_seconds:
++            return True
++        if self.session_calls >= self.max_calls:
++            return True
++        return False
++    
++    def _update_rate_limit(self):
++        """Update rate limiting counters."""
++        self.session_calls += 1
++        self.last_call_time = time.time()
+
+--- /dev/null
++++ b/core/bridge/node_bridge.py
+@@ -0,0 +1,134 @@
++"""Node.js bridge for executing JavaScript backtests and optimizations."""
++
++import json
++import subprocess
++import tempfile
++import os
++from pathlib import Path
++from typing import Dict, Any, Optional
++
++class NodeBridge:
++    """Bridge to execute Node.js scripts with JSON communication."""
++    
++    def __init__(self):
++        self.project_root = Path(__file__).parents[2]  # Go up from core/bridge to root
++    
++    def run_backtest(self, strategy_id: str, params: Dict[str, Any]) -> Dict[str, Any]:
++        """Run backtest via Node.js backtester."""
++        try:
++            config = {
++                'strategy': strategy_id,
++                'parameters': params,
++                'dataset': {
++                    'source': 'kraken',
++                    'symbol': 'SOLUSD',
++                    'interval': '60',
++                    'start': '2025-08-20',
++                    'end': '2025-09-01'
++                },
++                'engine': {
++                    'balance': 10000,
++                    'fee': 0.001,
++                    'slip': 0.0005
++                }
++            }
++            
++            return self._execute_node_script(
++                'engine/backtester_cli.js',
++                ['--config'],
++                config
++            )
++        except Exception as e:
++            return {'status': 'error', 'message': f'Backtest failed: {str(e)}'}
++    
++    def grid_search(self, strategy_id: str, param_grid: Dict, max_runs: int = 10) -> Dict[str, Any]:
++        """Run grid search via Node.js optimizer."""
++        try:
++            config = {
++                'strategy': strategy_id,
++                'param_grid': param_grid,
++                'dataset': {
++                    'source': 'kraken',
++                    'symbol': 'SOLUSD',
++                    'interval': '60',
++                    'start': '2025-08-20',
++                    'end': '2025-09-01'
++                }
++            }
++            
++            return self._execute_node_script(
++                'src/opt/search_cli.js',
++                ['--grid', '--max', str(max_runs)],
++                config
++            )
++        except Exception as e:
++            return {'status': 'error', 'message': f'Grid search failed: {str(e)}'}
++    
++    def _execute_node_script(self, script_path: str, args: list, config: Optional[Dict] = None) -> Dict[str, Any]:
++        """Execute a Node.js script with config and capture JSON output."""
++        script_full_path = self.project_root / script_path
++        
++        if not script_full_path.exists():
++            return {'status': 'error', 'message': f'Script not found: {script_path}'}
++        
++        config_file = None
++        try:
++            # Write config to temp file if provided
++            if config:
++                with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
++                    json.dump(config, f, indent=2)
++                    config_file = f.name
++                
++                # Replace --config with actual file path
++                if '--config' in args:
++                    args.append(config_file)
++                elif '--grid' in args:
++                    args.append(config_file)
++            
++            # Execute Node.js script
++            cmd = ['node', str(script_full_path)] + args
++            result = subprocess.run(
++                cmd,
++                capture_output=True,
++                text=True,
++                timeout=60,
++                cwd=str(self.project_root)
++            )
++            
++            # Clean up temp file
++            if config_file and os.path.exists(config_file):
++                os.unlink(config_file)
++            
++            if result.returncode != 0:
++                return {
++                    'status': 'error',
++                    'message': f'Script execution failed: {result.stderr}',
++                    'stdout': result.stdout
++                }
++            
++            # Parse JSON output
++            try:
++                output = json.loads(result.stdout)
++                output['status'] = output.get('status', 'success')
++                return output
++            except json.JSONDecodeError:
++                return {
++                    'status': 'success',
++                    'message': 'Script completed',
++                    'raw_output': result.stdout.strip()
++                }
++                
++        except subprocess.TimeoutExpired:
++            if config_file and os.path.exists(config_file):
++                os.unlink(config_file)
++            return {'status': 'error', 'message': 'Script execution timed out'}
++        except Exception as e:
++            if config_file and os.path.exists(config_file):
++                os.unlink(config_file)
++            return {'status': 'error', 'message': f'Execution error: {str(e)}'}
++
++# Global bridge instance
++bridge = NodeBridge()
+
+--- /dev/null
++++ b/engine/backtester_cli.js
+@@ -0,0 +1,57 @@
++// CLI wrapper for backtester.js
++import { runBacktest } from './backtester.js';
++import { readFileSync } from 'fs';
++import { fetchOHLC } from '../data/sources.js';
++
++async function main() {
++  try {
++    const args = process.argv.slice(2);
++    const configIndex = args.indexOf('--config');
++    
++    if (configIndex === -1 || !args[configIndex + 1]) {
++      throw new Error('Usage: node backtester_cli.js --config <config.json>');
++    }
++    
++    const configPath = args[configIndex + 1];
++    const config = JSON.parse(readFileSync(configPath, 'utf8'));
++    
++    // Extract configuration
++    const { dataset, engine, strategy, parameters } = config;
++    
++    // Fetch market data
++    const candles = await fetchOHLC({
++      source: dataset.source,
++      symbol: dataset.symbol,
++      interval: dataset.interval,
++      startISO: new Date(`${dataset.start}T00:00:00Z`).toISOString(),
++      endISO: new Date(`${dataset.end}T00:00:00Z`).toISOString()
++    });
++    
++    // Load strategy
++    const strategyModule = await import('../strategies/ema_rsi.js');
++    
++    // Run backtest
++    const result = await runBacktest({
++      candles,
++      strategy: strategyModule,
++      config: {
++        startBalance: engine.balance,
++        feeRate: engine.fee,
++        slippage: engine.slip,
++        symbol: dataset.symbol,
++        timeframe: dataset.interval,
++        csvPath: `runs/backtest_${Date.now()}.csv`,
++        logSignals: false,
++        verbose: false,
++        strategyCfg: parameters
++      }
++    });
++    
++    // Output JSON result
++    console.log(JSON.stringify({
++      status: 'success',
++      run_id: `bt_${Date.now()}`,
++      metrics: {
++        total_trades: result.trades?.length || 0,
++        win_rate: result.summary?.winRate || 0,
++        net_pnl: result.summary?.finalEquity ? result.summary.finalEquity - engine.balance : 0,
++        max_drawdown: result.summary?.maxDrawdownPct || 0
++      },
++      message: 'Backtest completed'
++    }));
++    
++  } catch (error) {
++    console.log(JSON.stringify({
++      status: 'error',
++      message: error.message
++    }));
++    process.exit(1);
++  }
++}
++
++main().catch(console.error);
+
+--- /dev/null
++++ b/src/opt/walk_forward.js
+@@ -0,0 +1,108 @@
++// Walk-forward time-series optimization
++export function timeSeriesSplits({start, end, trainLen, valLen, step}) {
++  const startDate = new Date(start);
++  const endDate = new Date(end);
++  const totalDays = Math.floor((endDate - startDate) / (1000 * 60 * 60 * 24));
++  
++  const splits = [];
++  let currentStart = 0;
++  
++  while (currentStart + trainLen + valLen <= totalDays) {
++    const trainStart = new Date(startDate.getTime() + currentStart * 24 * 60 * 60 * 1000);
++    const trainEnd = new Date(trainStart.getTime() + trainLen * 24 * 60 * 60 * 1000);
++    const valEnd = new Date(trainEnd.getTime() + valLen * 24 * 60 * 60 * 1000);
++    
++    splits.push({
++      train: {
++        start: trainStart.toISOString().split('T')[0],
++        end: trainEnd.toISOString().split('T')[0]
++      },
++      validate: {
++        start: trainEnd.toISOString().split('T')[0],
++        end: valEnd.toISOString().split('T')[0]
++      }
++    });
++    
++    currentStart += step;
++  }
++  
++  return splits;
++}
+
+--- /dev/null
++++ b/src/opt/search_cli.js
+@@ -0,0 +1,69 @@
++// CLI wrapper for optimization search
++import { walkForwardOptimize } from './walk_forward.js';
++
++async function main() {
++  try {
++    const args = process.argv.slice(2);
++    const gridIndex = args.indexOf('--grid');
++    const maxIndex = args.indexOf('--max');
++    
++    if (gridIndex === -1) {
++      throw new Error('Usage: node search_cli.js --grid <config.json> --max <number>');
++    }
++    
++    const configPath = args[gridIndex + 1];
++    const maxRuns = maxIndex !== -1 ? parseInt(args[maxIndex + 1]) || 10 : 10;
++    
++    const { readFileSync } = await import('fs');
++    const config = JSON.parse(readFileSync(configPath, 'utf8'));
++    
++    // Extract configuration
++    const { strategy, param_grid, dataset } = config;
++    
++    // Convert param_grid to bounds format
++    const bounds = {};
++    for (const [key, values] of Object.entries(param_grid)) {
++      if (Array.isArray(values)) {
++        bounds[key] = values;
++      } else {
++        bounds[key] = [values];
++      }
++    }
++    
++    // Run walk-forward optimization
++    const result = await walkForwardOptimize(
++      { name: strategy },
++      {
++        start: dataset.start,
++        end: dataset.end,
++        trainLen: 21, // 3 weeks
++        valLen: 7,   // 1 week
++        step: 7,     // 1 week step
++        minSplits: 3
++      },
++      bounds,
++      Math.min(maxRuns, 50)
++    );
++    
++    // Output JSON result
++    console.log(JSON.stringify({
++      status: 'success',
++      run_id: `opt_${Date.now()}`,
++      iterations: result.splits,
++      best_params: result.bestParams,
++      best_score: result.trainScore,
++      val_score: result.valScore,
++      message: `Grid search completed: ${result.splits} combinations tested`
++    }));
++    
++  } catch (error) {
++    console.log(JSON.stringify({
++      status: 'error',
++      message: error.message
++    }));
++    process.exit(1);
++  }
++}
++
++main().catch(console.error);
+
+--- /dev/null
++++ b/config/app.yaml
+@@ -0,0 +1,21 @@
++# SolanaBacktester Configuration
++defaults:
++  # Anti-overfitting constraints (SB-14)
++  optimization:
++    train_len_days: 21        # Minimum 3 weeks training
++    val_len_days: 7           # 1 week validation
++    min_splits: 3             # Minimum time splits required
++    max_runs: 50              # Global budget limit
++    early_stop_patience: 5    # Stop after N trials without improvement
++    primary_metric: "sharpe"  # Primary optimization metric
++    tiebreak_metric: "max_dd" # Secondary metric (lower is better)
++  
++  # Rate limiting (SB-15)
++  ai:
++    max_calls_per_session: 10
++    cooldown_seconds: 5
++    
++  # Model defaults (SB-08)
++  openai:
++    model: "gpt-4o-mini"
++    temperature: 0.2
++    max_output_tokens: 256
++    max_retries: 1
+
+--- a/README.md
++++ b/README.md
+@@ -238,4 +238,14 @@ src/
+ 
+ runs/                   # Backtest artifacts and history
