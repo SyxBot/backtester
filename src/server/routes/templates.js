@@ -10,6 +10,65 @@ const __dirname = path.dirname(__filename);
 
 const router = express.Router();
 
+// Convert complex template parameters to simple format for UI
+function convertTemplateParams(parameters) {
+    if (!parameters) return {};
+    
+    // Extract simple numeric parameters that the UI expects
+    const simpleParams = {};
+    
+    // Extract indicator parameters if they exist
+    if (parameters.indicators) {
+        Object.entries(parameters.indicators).forEach(([key, config]) => {
+            if (key.includes('ema')) {
+                if (key.includes('fast')) simpleParams.fastEma = config.period || 12;
+                if (key.includes('slow')) simpleParams.slowEma = config.period || 26;
+            }
+            if (key === 'rsi') {
+                simpleParams.rsiLen = config.period || 14;
+            }
+            if (key === 'macd') {
+                simpleParams.macdFast = config.fast_period || 12;
+                simpleParams.macdSlow = config.slow_period || 26;
+                simpleParams.macdSignal = config.signal_period || 9;
+            }
+        });
+    }
+    
+    // Set defaults if not found in complex structure
+    if (Object.keys(simpleParams).length === 0) {
+        simpleParams.fastEma = 12;
+        simpleParams.slowEma = 26;
+        simpleParams.rsiLen = 14;
+        simpleParams.rsiLong = 40;
+        simpleParams.rsiShort = 60;
+    }
+    
+    // Add RSI thresholds from signals (signals are at template root level)
+    if (parameters.parent && parameters.parent.signals && parameters.parent.signals.entry) {
+        const longSignals = parameters.parent.signals.entry.long || [];
+        const shortSignals = parameters.parent.signals.entry.short || [];
+        
+        longSignals.forEach(signal => {
+            if (signal.indicator === 'rsi' && signal.operator === '<=') {
+                simpleParams.rsiLong = signal.value;
+            }
+        });
+        
+        shortSignals.forEach(signal => {
+            if (signal.indicator === 'rsi' && signal.operator === '>=') {
+                simpleParams.rsiShort = signal.value;
+            }
+        });
+    }
+    
+    // Set reasonable defaults for RSI thresholds if not found
+    if (!simpleParams.rsiLong) simpleParams.rsiLong = 40;
+    if (!simpleParams.rsiShort) simpleParams.rsiShort = 60;
+    
+    return simpleParams;
+}
+
 // Get templates directory path
 const getTemplatesDir = () => {
     return path.resolve(__dirname, '../../../strategies/templates');
@@ -47,7 +106,7 @@ router.get('/', async (req, res) => {
                             description: template.description || '',
                             category: template.category || category,
                             timeframes: template.timeframes || [],
-                            parameters: template.parameters || {},
+                            parameters: { ...template.parameters, parent: template }, // Pass full template for signal extraction
                             signals: template.signals || {}
                         });
                     } catch (error) {
@@ -59,16 +118,24 @@ router.get('/', async (req, res) => {
 
         const totalCount = result.scalping.length + result.intraday.length + result.swing.length;
 
-        res.json({
-            success: true,
-            data: result,
-            count: {
-                scalping: result.scalping.length,
-                intraday: result.intraday.length,
-                swing: result.swing.length,
-                total: totalCount
-            }
+        // Convert to flat array format expected by UI, with simple params structure
+        const flatTemplates = [];
+        
+        Object.entries(result).forEach(([category, templates]) => {
+            templates.forEach(template => {
+                // Convert complex YAML structure to simple params format
+                const simpleTemplate = {
+                    id: template.id,
+                    name: template.name,
+                    category: template.category,
+                    description: template.description,
+                    params: convertTemplateParams(template.parameters)
+                };
+                flatTemplates.push(simpleTemplate);
+            });
         });
+        
+        res.json(flatTemplates);
 
     } catch (error) {
         res.status(500).json({

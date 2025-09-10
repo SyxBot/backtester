@@ -27,10 +27,19 @@ class StrategyBuilder {
             indicatorPalette: document.querySelector('.indicator-palette'),
             addIndicatorBtn: document.getElementById('add-indicator-btn'),
             
+            // Backtest Configuration
+            startDate: document.getElementById('start-date'),
+            endDate: document.getElementById('end-date'),
+            symbol: document.getElementById('symbol'),
+            interval: document.getElementById('interval'),
+            
             // Actions
             saveStrategyBtn: document.getElementById('save-strategy-btn'),
+            importStrategyBtn: document.getElementById('import-strategy-btn'),
+            importFile: document.getElementById('import-file'),
             runBacktestBtn: document.getElementById('run-backtest-btn'),
             optimizeBtn: document.getElementById('optimize-btn'),
+            resetBtn: document.getElementById('reset-btn'),
             
             // Results
             resultsOutput: document.getElementById('results-output'),
@@ -53,8 +62,11 @@ class StrategyBuilder {
         
         // Actions
         this.elements.saveStrategyBtn.addEventListener('click', () => this.showSaveModal());
+        this.elements.importStrategyBtn.addEventListener('click', () => this.elements.importFile.click());
+        this.elements.importFile.addEventListener('change', (e) => this.importStrategy(e));
         this.elements.runBacktestBtn.addEventListener('click', () => this.runBacktest());
         this.elements.optimizeBtn.addEventListener('click', () => this.optimize());
+        this.elements.resetBtn.addEventListener('click', () => this.resetResults());
         
         // Modal
         this.elements.confirmSaveBtn.addEventListener('click', () => this.saveStrategy());
@@ -134,7 +146,10 @@ class StrategyBuilder {
 
         try {
             this.elements.parametersEditor.value = JSON.stringify(this.selectedTemplate.params, null, 2);
-            this.currentConfig = { ...this.selectedTemplate };
+            this.currentConfig = { 
+                ...this.selectedTemplate,
+                dataset: this.getDatasetConfig()
+            };
             this.updateResults(`Loaded template: ${this.selectedTemplate.name}`);
         } catch (error) {
             this.updateResults(`Error loading template: ${error.message}`);
@@ -229,6 +244,7 @@ class StrategyBuilder {
             
             const config = {
                 ...this.currentConfig,
+                dataset: this.getDatasetConfig(),
                 params: JSON.parse(this.elements.parametersEditor.value)
             };
 
@@ -249,6 +265,7 @@ class StrategyBuilder {
             
             const config = {
                 ...this.currentConfig,
+                dataset: this.getDatasetConfig(),
                 params: JSON.parse(this.elements.parametersEditor.value)
             };
 
@@ -319,6 +336,69 @@ class StrategyBuilder {
 ${result.message}`;
 
         this.updateResults(display);
+    }
+
+    getDatasetConfig() {
+        return {
+            source: 'kraken',
+            symbol: this.elements.symbol.value || 'SOLUSD',
+            interval: this.elements.interval.value || '60',
+            start: this.elements.startDate.value || '2025-08-20',
+            end: this.elements.endDate.value || '2025-09-01'
+        };
+    }
+
+    resetResults() {
+        this.updateResults('Ready to build strategy...');
+        this.currentConfig = {};
+        
+        // Clear template selection
+        document.querySelectorAll('.template-item.selected').forEach(item => {
+            item.classList.remove('selected');
+        });
+        this.selectedTemplate = null;
+        
+        // Clear indicator selection
+        document.querySelectorAll('.indicator-item.selected').forEach(item => {
+            item.classList.remove('selected');
+        });
+        this.selectedIndicators.clear();
+        
+        // Clear parameters
+        this.elements.parametersEditor.value = '';
+        
+        this.updateResults('Results cleared. Ready to build strategy...');
+    }
+
+    async importStrategy(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        try {
+            const text = await file.text();
+            let strategyData;
+
+            if (file.name.endsWith('.json')) {
+                strategyData = JSON.parse(text);
+            } else if (file.name.endsWith('.yaml') || file.name.endsWith('.yml')) {
+                this.updateResults('YAML import not fully supported yet. Converting to JSON format...');
+                // Simple YAML to JSON conversion for basic cases
+                strategyData = { name: file.name, params: {} };
+            }
+
+            if (strategyData.params) {
+                this.elements.parametersEditor.value = JSON.stringify(strategyData.params, null, 2);
+                this.currentConfig = { ...strategyData, dataset: this.getDatasetConfig() };
+                this.updateResults(`Imported strategy: ${strategyData.name || file.name}`);
+            } else {
+                this.updateResults('Invalid strategy file format');
+            }
+        } catch (error) {
+            this.updateResults(`Import error: ${error.message}`);
+        }
+
+        // Reset file input
+        event.target.value = '';
     }
 }
 

@@ -21,64 +21,7 @@ class API {
     }
 
     static async getTemplates() {
-        try {
-            return await this.request('/templates');
-        } catch (error) {
-            // Fallback mock data for now
-            console.warn('Using fallback template data');
-            return [
-                {
-                    id: 'ema_rsi_scalp',
-                    name: 'EMA/RSI Scalping',
-                    category: 'scalping',
-                    description: 'Fast EMA crossover with RSI filter for scalping',
-                    params: {
-                        fastEma: 5,
-                        slowEma: 13,
-                        rsiLen: 9,
-                        rsiLong: 30,
-                        rsiShort: 70
-                    }
-                },
-                {
-                    id: 'macd_bb_intraday',
-                    name: 'MACD/Bollinger Bands',
-                    category: 'intraday',
-                    description: 'MACD signals with Bollinger Band confirmation',
-                    params: {
-                        macdFast: 12,
-                        macdSlow: 26,
-                        macdSignal: 9,
-                        bbPeriod: 20,
-                        bbStdDev: 2
-                    }
-                },
-                {
-                    id: 'ema_rsi_swing',
-                    name: 'EMA/RSI Swing',
-                    category: 'swing',
-                    description: 'Traditional EMA crossover with RSI for swing trading',
-                    params: {
-                        fastEma: 12,
-                        slowEma: 26,
-                        rsiLen: 14,
-                        rsiLong: 40,
-                        rsiShort: 60
-                    }
-                },
-                {
-                    id: 'donchian_atr',
-                    name: 'Donchian/ATR Breakout',
-                    category: 'swing',
-                    description: 'Donchian channel breakout with ATR stops',
-                    params: {
-                        donchianPeriod: 20,
-                        atrPeriod: 14,
-                        atrMultiple: 2
-                    }
-                }
-            ];
-        }
+        return await this.request('/templates');
     }
 
     static async getIndicators() {

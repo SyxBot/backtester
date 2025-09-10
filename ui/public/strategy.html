@@ -56,12 +56,31 @@
                 <button id="add-indicator-btn">Add Indicator</button>
             </section>
 
+            <section class="backtest-config-section">
+                <h3>Backtest Configuration</h3>
+                <div class="config-controls">
+                    <label>Start Date: <input type="date" id="start-date" value="2025-08-20"></label>
+                    <label>End Date: <input type="date" id="end-date" value="2025-09-01"></label>
+                    <label>Symbol: <input type="text" id="symbol" value="SOLUSD" placeholder="Trading pair"></label>
+                    <label>Interval: 
+                        <select id="interval">
+                            <option value="60" selected>1h</option>
+                            <option value="240">4h</option>
+                            <option value="1440">1d</option>
+                        </select>
+                    </label>
+                </div>
+            </section>
+
             <section class="actions-section">
                 <h3>Actions</h3>
                 <div class="action-buttons">
                     <button id="save-strategy-btn">Save Strategy</button>
+                    <button id="import-strategy-btn">Import Strategy</button>
+                    <input type="file" id="import-file" accept=".json,.yaml,.yml" style="display: none;">
                     <button id="run-backtest-btn">Run Backtest</button>
                     <button id="optimize-btn">Optimize</button>
+                    <button id="reset-btn">Reset Results</button>
                 </div>
             </section>
 
