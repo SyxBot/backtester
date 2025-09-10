@@ -380,9 +380,52 @@
 }
 
 .backtest-config-section h3,
-.risk-management-section h3 {
+.risk-management-section h3,
+.optimization-section h3 {
     margin-top: 0;
     color: #555;
     border-bottom: 2px solid #eee;
     padding-bottom: 10px;
+}
+
+/* Optimization section */
+.optimization-section {
+    margin-top: 20px;
+    padding-top: 15px;
+    border-top: 1px solid #eee;
+}
+
+.param-bounds h4 {
+    margin: 10px 0 5px 0;
+    color: #666;
+    font-size: 13px;
+}
+
+.param-bounds input[type="number"] {
+    width: 60px;
+    margin: 0 5px;
+}
+
+#optimization-results {
+    margin-top: 20px;
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+#opt-results-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+
+#opt-results-table th,
+#opt-results-table td {
+    border: 1px solid #ddd;
+    padding: 6px 8px;
+    text-align: center;
+}
+
+#opt-results-table th {
+    background: #f5f5f5;
+    font-weight: bold;
 }

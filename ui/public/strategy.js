@@ -400,8 +400,15 @@ class StrategyBuilder {
                 params
             });
 
-            // Simple optimization with parameter bounds
-            const data = { ...config, bounds: { fastEma: [5, 20], slowEma: [15, 40], rsiLen: [10, 20] }, budget: 20 };
+            // Get bounds from UI inputs
+            const bounds = {
+                fastEma: [parseInt(this.elements.fastEmaMin.value), parseInt(this.elements.fastEmaMax.value)],
+                slowEma: [parseInt(this.elements.slowEmaMin.value), parseInt(this.elements.slowEmaMax.value)],
+                rsiLen: [parseInt(this.elements.rsiLenMin.value), parseInt(this.elements.rsiLenMax.value)],
+                rsiLong: [parseInt(this.elements.rsiLongMin.value), parseInt(this.elements.rsiLongMax.value)]
+            };
+            const budget = parseInt(this.elements.maxTrials.value) || 20;
+            const data = { ...config, bounds, budget };
             const result = await API.optimize(data);
             this.displayOptimizeResults(result);
         } catch (error) {
@@ -467,6 +474,31 @@ class StrategyBuilder {
 ${result.message}`;
 
         this.updateResults(display);
+        
+        // Show optimization results table
+        if (result.splits && result.splits.length > 0) {
+            this.elements.optResultsDiv.style.display = 'block';
+            this.elements.optResultsBody.innerHTML = '';
+            
+            // Show top 20 results
+            const topResults = result.splits.slice(0, 20);
+            topResults.forEach((split, i) => {
+                const row = document.createElement('tr');
+                const params = split.params || {};
+                const metrics = split.oosMetrics || {};
+                row.innerHTML = `
+                    <td>${i + 1}</td>
+                    <td>${params.fastEma || '-'}</td>
+                    <td>${params.slowEma || '-'}</td>
+                    <td>${params.rsiLen || '-'}</td>
+                    <td>${params.rsiLong || '-'}</td>
+                    <td>${(metrics.sharpe || 0).toFixed(3)}</td>
+                    <td>${metrics.totalTrades || 0}</td>
+                    <td>${(metrics.winRate || 0).toFixed(1)}%</td>
+                `;
+                this.elements.optResultsBody.appendChild(row);
+            });
+        }
     }
 
     getDatasetConfig() {

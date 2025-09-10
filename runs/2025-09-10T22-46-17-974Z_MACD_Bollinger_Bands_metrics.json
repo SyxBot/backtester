@@ -1,0 +1,31 @@
+{
+  "runId": "2025-09-10T22-46-17-974Z_MACD_Bollinger_Bands",
+  "timestamp": "2025-09-10T22:46:18.286Z",
+  "metrics": {
+    "totalTrades": 4,
+    "winRate": 50,
+    "grossPnl": 14.98788611898999,
+    "netPnl": 14.98788611898999,
+    "finalEquity": 10014.98788611899,
+    "maxDrawdown": 0.9724715142886172,
+    "sharpeRatio": 0.7281520561726424,
+    "profitFactor": 6.355274832692694,
+    "dataPoints": 482,
+    "timeInMarket": 0.004149377593360996,
+    "maxRisk": 0.9724715142886172,
+    "avgTradeReturn": 3.7469715297474977
+  },
+  "summary": {
+    "symbol": "SOLUSD",
+    "timeframe": "60",
+    "trades": 2,
+    "wins": 1,
+    "losses": 1,
+    "winRate": 50,
+    "startBalance": 10000,
+    "finalEquity": 10014.98788611899,
+    "grossPnl": 14.98788611898999,
+    "maxDrawdownPct": 0.9724715142886172
+  },
+  "duration": 2
+}
