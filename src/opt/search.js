@@ -9,8 +9,28 @@ class ParameterOptimizer {
         this.methods = ['random', 'grid'];
     }
 
-    // Main optimization entry point
-    async optimize(config, trainPeriod, testPeriod, options = {}) {
+    // Simple optimize method for bounds/budget format
+    async optimize(config, bounds, budget = 20) {
+        try {
+            // Import walk-forward optimizer
+            const { walkForwardOptimize } = await import('./walk_forward.js');
+            
+            // Use walk-forward optimization with anti-overfitting
+            return await walkForwardOptimize(config, bounds, budget);
+            
+        } catch (error) {
+            console.error('Optimization failed:', error);
+            return {
+                bestParams: null,
+                oosMetrics: null,
+                splits: 0,
+                error: error.message
+            };
+        }
+    }
+
+    // Legacy optimization entry point  
+    async optimizeLegacy(config, trainPeriod, testPeriod, options = {}) {
         try {
             const {
                 method = 'random',

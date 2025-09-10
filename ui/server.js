@@ -136,9 +136,10 @@ app.post("/api/optimize", async (req, res) => {
     res.json({
       ok: true,
       bestParams: result.bestParams,
-      data: result.metrics,
-      iterations: budget,
-      message: `Optimization completed: ${budget} iterations`
+      oosMetrics: result.oosMetrics,
+      splits: result.splits,
+      iterations: result.iterations,
+      message: result.message
     });
 
   } catch (error) {
