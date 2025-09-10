@@ -15,11 +15,29 @@
     pre { background:#111; color:#0f0; padding:12px; overflow:auto; }
     table { border-collapse: collapse; width: 100%; }
     th, td { border: 1px solid #ccc; padding: 6px; font-size: 12px; }
+    
+    /* Tab styles */
+    .tabs { margin-bottom: 20px; }
+    .tab-buttons { display: flex; border-bottom: 2px solid #ddd; }
+    .tab-button { padding: 10px 20px; background: #f5f5f5; border: none; cursor: pointer; margin-right: 5px; }
+    .tab-button.active { background: #007bff; color: white; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
   </style>
 </head>
 <body>
   <h1>Backtester UI</h1>
-
+  
+  <!-- Tabs -->
+  <div class="tabs">
+    <div class="tab-buttons">
+      <button class="tab-button active" onclick="showTab(event, 'backtest')">Backtest</button>
+      <button class="tab-button" onclick="showTab(event, 'strategy')">Strategy Builder</button>
+    </div>
+  </div>
+  
+  <!-- Backtest Tab -->
+  <div id="backtest-tab" class="tab-content active">
   <div class="row">
     <div class="col">
       <fieldset>
@@ -76,6 +94,12 @@
 
   <h2>Trades</h2>
   <div id="tradesBox">—</div>
+  </div>
+  
+  <!-- Strategy Builder Tab -->
+  <div id="strategy-tab" class="tab-content">
+    <div id="strategy-content">Loading Strategy Builder...</div>
+  </div>
 
   <script>
     async function runBacktest() {
@@ -133,6 +157,88 @@
     }
 
     document.getElementById('runBtn').addEventListener('click', runBacktest);
+  </script>
+  
+  <script>
+    // Tab navigation functionality
+    function showTab(event, tabName) {
+      // Hide all tab contents
+      document.querySelectorAll('.tab-content').forEach(content => {
+        content.style.display = 'none';
+      });
+      
+      // Remove active class from all tab buttons
+      document.querySelectorAll('.tab-button').forEach(button => {
+        button.classList.remove('active');
+      });
+      
+      // Show selected tab content
+      const tabContent = document.getElementById(tabName + '-tab');
+      if (tabContent) {
+        tabContent.style.display = 'block';
+      }
+      
+      // Add active class to clicked button
+      event.target.classList.add('active');
+      
+      // Load Strategy Builder if needed
+      if (tabName === 'strategy' && !window.strategyBuilderLoaded) {
+        loadStrategyBuilder();
+      }
+    }
+
+    function loadStrategyBuilder() {
+      const strategyContent = document.getElementById('strategy-content');
+      if (strategyContent) {
+        // Load Strategy Builder content
+        fetch('strategy.html')
+          .then(response => response.text())
+          .then(html => {
+            // Extract body content from strategy.html
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, 'text/html');
+            const bodyContent = doc.body.innerHTML;
+            strategyContent.innerHTML = bodyContent;
+            
+            // Load strategy scripts in correct order
+            return loadScript('api.js')
+              .then(() => loadScript('strategy.js'))
+              .then(() => loadCSS('styles.css'));
+          })
+          .then(() => {
+            // Initialize Strategy Builder manually since DOMContentLoaded already fired
+            if (window.StrategyBuilder) {
+              new window.StrategyBuilder();
+            }
+            window.strategyBuilderLoaded = true;
+            console.log('Strategy Builder loaded successfully');
+          })
+          .catch(error => {
+            strategyContent.innerHTML = '<div style="padding: 20px; color: red;">Error loading Strategy Builder: ' + error.message + '</div>';
+          });
+      }
+    }
+
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = src;
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.appendChild(script);
+      });
+    }
+
+    function loadCSS(href) {
+      return new Promise((resolve, reject) => {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = href;
+        link.onload = resolve;
+        link.onerror = reject;
+        document.head.appendChild(link);
+      });
+    }
   </script>
 </body>
 </html>

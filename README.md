@@ -28,3 +28,16 @@ For the web UI interface, use:
 ```bash
 bash scripts/run_backtest.sh --ui
 ```
+
+## Strategy Builder
+
+The web interface now includes a Strategy Builder tab with the following features:
+
+- **Template Picker**: Choose from pre-built strategy templates grouped by Scalping, Intraday, and Swing trading styles
+- **Parameter Editor**: Modify strategy parameters using a JSON editor  
+- **Indicator Palette**: Add technical indicators (EMA, SMA, RSI, MACD, ATR, Donchian, BB, VWAP, ADX, Volume)
+- **Save/Load**: Save custom strategies for reuse
+- **Backtesting**: Run backtests directly from the builder
+- **Optimization**: Optimize strategy parameters across train/test data splits
+
+Access the Strategy Builder by navigating to the "Strategy Builder" tab in the web UI.
