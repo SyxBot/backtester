@@ -1,0 +1,262 @@
+SB-04 — Minimal AI Command Registry + Node Bridge (Patch)
+
+Goal
+Create a tiny Python agent layer and a Node bridge so the Tkinter UI can trigger JS backtests/optimizations.
+
+File Scope
+Create/Edit only:
+
+core/agent/registry.py
+
+core/agent/runner.py
+
+core/bridge/node_bridge.py
+
+ui/strategy_builder.py (tiny hook only; keep UI intact)
+
+engine/backtester.js (CLI wrapper only if missing)
+
+src/opt/search.js (CLI wrapper only if missing)
+
+README.md (append 4–6 line usage note)
+
+Phase
+Patch Only
+
+Rules
+
+No new deps. No refactors. Keep diffs tiny.
+
+Python → subprocess call to node for:
+
+run_backtest(strategy_path|id, params_json) → calls engine/backtester.js --config <tmp.json>
+
+grid_search(strategy_path|id, grid_json, max_runs) → calls src/opt/search.js --grid <tmp.json> --max <n>
+
+export_last_results() → return last run artifact path if exists
+
+registry.py: map { "run_backtest", "grid_search", "export_last_results" } → call runner.py.
+
+runner.py: run tasks async (ThreadPool), emit small JSON {status, run_id, metrics}.
+
+node_bridge.py: sanitize args, write temp JSONs, capture Node stdout as JSON.
+
+engine/backtester.js and src/opt/search.js: if no CLI, add minimal process.argv handler to accept --config/--grid/--max and print JSON.
+
+Deliverables
+
+Unified diff patch only.
+
+2–3 sentence rationale.
+
+Nothing else.
+
+SB-16 — Wire AI Box to Registry (Patch)
+
+Goal
+Connect Strategy Builder AI controls (buttons/chat stubs) to the new Python registry so actions execute and results display in a small console panel.
+
+File Scope
+Create/Edit only:
+
+ui/strategy_builder.py (bind buttons/menu/chat to core/agent/registry.py)
+
+core/agent/registry.py (add thin helpers for UI calls)
+
+README.md (add short “AI controls” note)
+
+Phase
+Patch Only
+
+Rules
+
+No new UI libs. Keep Tkinter.
+
+Map actions: Run Backtest, Grid Search, Export Results → call registry functions; show a tiny JSON status.
+
+Basic command parsing (keywords) inside UI; no LLM calls here.
+
+Non-blocking: run in background thread and update UI when done.
+
+Deliverables
+
+Unified diff patch only.
+
+2–3 sentence rationale.
+
+Nothing else.
+
+SB-06 — Walk-Forward Optimizer (JS-side) (Patch)
+
+Goal
+Add a minimal walk-forward time-split optimizer in JS so the existing JS backtester can evaluate train→validate rolling windows.
+
+File Scope
+Create/Edit only:
+
+src/opt/walk_forward.js
+
+src/opt/metrics.js (add tiny sharpe, max_dd if missing)
+
+src/opt/search.js (call walk-forward; honor bounds)
+
+engine/backtester.js (expose a pure function if needed)
+
+README.md (short note)
+
+Phase
+Patch Only
+
+Rules
+
+No new deps; small functions only.
+
+Implement:
+
+timeSeriesSplits({start,end,trainLen,valLen,step})
+
+walkForwardOptimize(strategyConfig, dataRef, bounds, budget) → return best params by train-only score.
+
+Inside each split: score train only (no leakage), then evaluate once on val and keep both.
+
+Output JSON: {bestParams, trainScore, valScore, splits:n}.
+
+Deliverables
+
+Unified diff patch only.
+
+2–3 sentence rationale.
+
+Nothing else.
+
+SB-11 — Cheap Grid Search Harness (JS) (Patch)
+
+Goal
+Implement capped grid_search over the walk-forward splitter; summarize 3 metrics and expose a tiny CLI for the Python bridge.
+
+File Scope
+Create/Edit only:
+
+src/opt/search.js (grid loop + early stop)
+
+src/opt/walk_forward.js (reuse)
+
+engine/backtester.js (pure eval hook if needed)
+
+README.md
+
+Phase
+Patch Only
+
+Rules
+
+Respect max_runs and global budget (default 50).
+
+Early-stop after k trials without improvement.
+
+Return {best_params, best_metrics:{sharpe, max_dd, winrate}, tried} and print JSON when called via CLI.
+
+Deliverables
+
+Unified diff patch only.
+
+2–3 sentence rationale.
+
+Nothing else.
+
+SB-14 — Anti-Overfit Defaults (Patch)
+
+Goal
+Set conservative defaults for optimization to prevent overfitting by policy.
+
+File Scope
+Create/Edit only:
+
+config/app.yaml (add defaults)
+
+src/opt/search.js (enforce)
+
+src/opt/walk_forward.js (enforce)
+
+Phase
+Patch Only
+
+Rules
+
+Defaults: trainLen ≥ 3× valLen, minSplits ≥ 3, primary metric Sharpe, tie-break by MaxDD.
+
+Reject runs where data length < trainLen + valLen * minSplits.
+
+Clamp param ranges to schema bounds if present.
+
+Deliverables
+
+Unified diff patch only.
+
+2–3 sentence rationale.
+
+Nothing else.
+
+SB-08 — Minimal OpenAI Provider (Optional, Patch)
+
+Goal
+Add a tiny OpenAI provider for cheap orchestration later (intent parsing), without touching backtesting math.
+
+File Scope
+Create/Edit only:
+
+core/agent/providers/openai.py
+
+core/agent/providers/__init__.py
+
+.env.example, config/app.yaml
+
+Phase
+Patch Only
+
+Rules
+
+No new deps: use stdlib HTTP or existing client.
+
+Defaults: model=gpt-4o-mini, temperature=0.2, max_output_tokens=256, 1 retry.
+
+Expose complete(prompt: str, system: str|None) -> str.
+
+Do not auto-call; only wire when you decide.
+
+Deliverables
+
+Unified diff patch only.
+
+2–3 sentence rationale.
+
+Nothing else.
+
+SB-15 — AI Budget & Rate Limits (Optional, Patch)
+
+Goal
+Protect costs with per-session AI caps.
+
+File Scope
+Create/Edit only:
+
+core/agent/runner.py
+
+config/app.yaml
+
+Phase
+Patch Only
+
+Rules
+
+Add AI_MAX_CALLS_PER_SESSION: 10, AI_COOLDOWN_SECONDS: 5.
+
+Enforce in-memory counters; reject with {error:"rate_limited"}.
+
+Deliverables
+
+Unified diff patch only.
+
+2–3 sentence rationale.
+
+Nothing else.

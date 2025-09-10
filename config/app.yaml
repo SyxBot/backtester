@@ -1,0 +1,23 @@
+# SolanaBacktester Configuration
+defaults:
+  # Anti-overfitting constraints (SB-14)
+  optimization:
+    train_len_days: 21        # Minimum 3 weeks training
+    val_len_days: 7           # 1 week validation
+    min_splits: 3             # Minimum time splits required
+    max_runs: 50              # Global budget limit
+    early_stop_patience: 5    # Stop after N trials without improvement
+    primary_metric: "sharpe"  # Primary optimization metric
+    tiebreak_metric: "max_dd" # Secondary metric (lower is better)
+  
+  # Rate limiting (SB-15)
+  ai:
+    max_calls_per_session: 10
+    cooldown_seconds: 5
+    
+  # Model defaults (SB-08)
+  openai:
+    model: "gpt-4o-mini"
+    temperature: 0.2
+    max_output_tokens: 256
+    max_retries: 1
