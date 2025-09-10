@@ -1,0 +1,81 @@
+Prompt A — Setup Scan (SolanaBacktester.zip)
+
+Goal
+Diagnose what’s needed to get the linked project running on Replit: runtime, entrypoint, deps/env, and structure gaps (from the ZIP).
+
+File Scope
+Read-only: SolanaBacktester.zip, README.md, requirements.txt, pyproject.toml, Pipfile, setup.cfg, package.json, .env, .env.example, .replit, scripts/*, src/*, strategies/*, configs/*, data/*
+
+Phase
+Diagnose Only
+
+Rules
+
+Do not edit files. No installs.
+
+Peek inside the ZIP (list tree) without extracting globally.
+
+Identify runtime (Python vs Node) from files; detect entrypoint(s).
+
+Keep output tiny.
+
+Deliverables
+Exactly 3 concise bullets (nothing else):
+
+Runtime & entrypoint you detect (e.g., Python src/main.py or Node src/index.ts) and the exact run command you’d use.
+
+Dependencies & env required to run (which file defines them + any missing/critical env/config).
+
+Structure gaps to reconstruct from the ZIP (folders/files that must be created/moved for a clean run).
+
+Prompt B — Minimal Restore & Run (from SolanaBacktester.zip)
+
+Goal
+Non-destructively restore the project from SolanaBacktester.zip into a clean tree and wire a single-command run on Replit.
+
+File Scope
+Create/Edit only: .replit, README.md (append a short section), .env.example, scripts/restore_structure.sh, scripts/run_backtest.sh
+(Forbid edits outside this list. Do not move files directly—only via the script.)
+
+Phase
+Patch Only
+
+Rules
+
+No package installs, no refactors.
+
+The restore script must:
+
+Extract SolanaBacktester.zip into a temp folder, then copy files into a standard layout (src/, strategies/, configs/, data/, scripts/), without overwriting existing files and logging any ambiguities to MANIFEST_REBUILD.md.
+
+If both main.py and backtester.py exist, prefer src/main.py as entrypoint; otherwise pick the best detected in Prompt A.
+
+The run script must:
+
+Load .env if present.
+
+Choose the detected entrypoint and accept --config (default configs/example.yaml if it exists).
+
+Exit with a clear error if deps/config are missing (don’t install).
+
+.replit must run the run script.
+
+.env.example must include only placeholders you found in Prompt A.
+
+Output size cap: unified diff + 2–3 sentence rationale only.
+
+Deliverables
+
+Unified diff patch that:
+
+Adds scripts/restore_structure.sh (idempotent; unzip → copy into target tree; write MANIFEST_REBUILD.md listing moved and skipped files).
+
+Adds scripts/run_backtest.sh (loads env; runs detected entrypoint with optional --config).
+
+Adds/updates .replit to run = "bash scripts/run_backtest.sh".
+
+Adds a minimal .env.example with only the variables discovered in Prompt A.
+
+Appends to README.md a 3–5 line Quickstart: run restore script, set up .env, run the app.
+
+Rationale: 2–3 sentences explaining you restored from the ZIP via a reversible script and wired a single run command, touching only the listed files.
