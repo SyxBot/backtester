@@ -1,0 +1,207 @@
+WEB-02 — Mount Minimal API Routes (Patch)
+
+Goal
+Expose the bare API needed by the web Strategy Builder so buttons stop using mocks and actually work.
+
+File Scope
+server/app.js (or src/server/index.js), server/routes/templates.js, server/routes/indicators.js, server/routes/backtest.js, server/routes/optimize.js, README.md
+
+Phase
+Patch Only
+
+Rules
+
+Minimal diff; no new deps; reuse your JS backtester/optimizer modules.
+
+Implement only handlers the UI actually calls now.
+
+Return compact JSON: {ok, data} or {ok:false, error}.
+
+Keep output tiny: unified diff + 2–3 sentence rationale.
+
+Deliverables
+
+Mounted routes:
+
+GET /api/templates (grouped list)
+
+GET /api/indicators (built-ins list)
+
+POST /api/backtest (accepts {config})
+
+POST /api/optimize (accepts {config, bounds, budget})
+
+README: one-paragraph “API endpoints” note.
+
+WEB-03 — Wire UI Buttons to Real API (Patch)
+
+Goal
+Make Run Backtest and Optimize call the new API and render results (no mock).
+
+File Scope
+ui/public/strategy.js, ui/public/api.js, ui/public/strategy.html
+
+Phase
+Patch Only
+
+Rules
+
+Replace mock/fallback branches with real fetch to /api/backtest and /api/optimize.
+
+Add a small Results panel to display {runId, sharpe, mdd, trades}.
+
+No new libs; minimal DOM code.
+
+Deliverables
+
+Unified diff connecting buttons → API, plus a tiny results UI.
+
+2–3 sentence rationale only.
+
+WEB-04 — Decommission Tkinter & Bridge Cleanup (Patch)
+
+Goal
+Remove Tkinter dependency from the workflow and delete Python agent/bridge references so there’s one UI path: the web app.
+
+File Scope
+ui/strategy_builder.py, core/agent/**, core/bridge/**, README.md
+
+Phase
+Patch Only
+
+Rules
+
+Do not delete files; add a deprecation note at the top of Tkinter entry and remove it from README run path.
+
+Strip any web UI references to Python agent endpoints.
+
+Keep diffs minimal.
+
+Deliverables
+
+Unified diff that: (1) marks Tkinter UI as deprecated, (2) removes mentions from README, (3) ensures web UI is the documented entrypoint.
+
+Short rationale.
+
+WEB-05 — Walk-Forward Optimizer (Node) (Patch)
+
+Goal
+Add walk-forward time-series splits and integrate them into /api/optimize to reduce overfitting.
+
+File Scope
+src/opt/walk_forward.js, src/opt/metrics.js, src/opt/search.js, server/routes/optimize.js, config/app.json|yaml
+
+Phase
+Patch Only
+
+Rules
+
+No new deps.
+
+Implement:
+
+timeSeriesSplits({start,end,trainLen,valLen,step})
+
+walkForwardOptimize(config, bounds, budget) using train-only scoring and a single val eval per split.
+
+Enforce defaults: trainLen ≥ 3× valLen, minSplits ≥ 3; reject if data too short.
+
+Deliverables
+
+Unified diff only; return {bestParams, oosMetrics, splits} from /api/optimize.
+
+2–3 sentence rationale.
+
+WEB-06 — Anti-Overfit Policy & Bounds (Patch)
+
+Goal
+Add hardened defaults and bounds so optimizer can’t pick silly values or leak.
+
+File Scope
+config/app.json|yaml, src/opt/search.js, src/opt/walk_forward.js
+
+Phase
+Patch Only
+
+Rules
+
+Defaults: primary metric Sharpe, tie-break MaxDD; embargo/purge between train/val; clamp params to schema bounds; hard cap budget ≤ 50.
+
+Reject runs without sufficient data window.
+
+Deliverables
+
+Unified diff + 2–3 sentence rationale. Nothing else.
+
+WEB-07 — Import/Export Strategies in Web UI (Patch)
+
+Goal
+Add Import (.json/.yaml) and Export for strategies directly in the web Strategy Builder.
+
+File Scope
+ui/public/strategy.html, ui/public/strategy.js, server/routes/strategy.js, strategies/user/.gitkeep, README.md
+
+Phase
+Patch Only
+
+Rules
+
+Max upload 256 KB; validate against schema; save under strategies/user/.
+
+Export returns the currently loaded/edited config.
+
+Minimal UI: two buttons and success/error toasts.
+
+Deliverables
+
+Unified diff wiring UI + routes; README note.
+
+2–3 sentence rationale.
+
+WEB-08 — AI ChatOps (Optional, Patch)
+
+Goal
+Add a small AI command bar in the web UI that maps natural phrases to your allow-listed actions (no math in LLM).
+
+File Scope
+ui/public/strategy.html, ui/public/strategy.js, server/routes/ai.js, server/ai/openai_client.js, .env.example, config/app.json|yaml
+
+Phase
+Patch Only
+
+Rules
+
+Use your OpenAI key only for intent parsing; allowlist intents: run_backtest, optimize, save, load, list.
+
+Hard caps: temperature ≤ 0.3, tokens ≤ 512, rate limit 10 req/min.
+
+Server translates intent → calls existing routes; returns normalized JSON.
+
+Deliverables
+
+Unified diff adding minimal client + route + UI input; README “AI ChatOps” note.
+
+2–3 sentence rationale.
+
+WEB-09 — Design Polish (Optional, Patch)
+
+Goal
+Give the Strategy Builder a clean, modern look without heavy libs.
+
+File Scope
+ui/public/styles.css, ui/public/strategy.html
+
+Phase
+Patch Only
+
+Rules
+
+Pure CSS; no frameworks.
+
+Two-column layout: left (templates + indicators), right (params editor + results).
+
+Add small badges, section headers, and consistent spacing.
+
+Deliverables
+
+Unified diff with CSS/HTML tweaks only; short rationale.

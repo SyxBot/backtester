@@ -137,63 +137,17 @@ class API {
     }
 
     static async runBacktest(config) {
-        try {
-            // Try new API endpoint first
-            return await this.request('/backtest', {
-                method: 'POST',
-                body: JSON.stringify(config)
-            });
-        } catch (error) {
-            // Fallback to existing /run endpoint with compatible format
-            console.warn('Using fallback /run endpoint for backtest');
-            
-            // Get dataset parameters from Backtest tab if available
-            const getBacktestTabValue = (id, defaultVal) => {
-                const elem = document.getElementById(id);
-                return elem ? elem.value : defaultVal;
-            };
-            
-            const payload = {
-                source: getBacktestTabValue('source', 'kraken'),
-                symbol: getBacktestTabValue('symbol', 'SOLUSD'),
-                interval: getBacktestTabValue('interval', '60'),
-                start: getBacktestTabValue('start', '2025-08-20'),
-                end: getBacktestTabValue('end', '2025-09-01'),
-                fastEma: config.params?.fastEma || 12,
-                slowEma: config.params?.slowEma || 26,
-                rsiLen: config.params?.rsiLen || 14,
-                rsiLong: config.params?.rsiLong || 40,
-                balance: Number(getBacktestTabValue('balance', '10000')),
-                fee: Number(getBacktestTabValue('fee', '0.001')),
-                slip: Number(getBacktestTabValue('slip', '0.0005')),
-                n8n: getBacktestTabValue('n8n', '')
-            };
-
-            const response = await fetch('/run', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-            const data = await response.json();
-            
-            if (!data.ok) {
-                throw new Error(data.error || 'Backtest failed');
-            }
-            
-            return data;
-        }
+        // Use the fixed /api/backtest endpoint directly
+        return await this.request('/backtest', {
+            method: 'POST',
+            body: JSON.stringify(config)
+        });
     }
 
     static async optimize(data) {
-        try {
-            return await this.request('/optimize', {
-                method: 'POST',
-                body: JSON.stringify(data)
-            });
-        } catch (error) {
-            // Fallback for now
-            console.warn('Backend optimize not available');
-            throw new Error('Optimize endpoint not implemented');
-        }
+        return await this.request('/optimize', {
+            method: 'POST',
+            body: JSON.stringify(data)
+        });
     }
 }

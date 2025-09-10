@@ -82,11 +82,12 @@ app.post("/run", async (req, res) => {
 // New /api/backtest endpoint - enhanced backtest with strategy configs
 app.post("/api/backtest", async (req, res) => {
   try {
-    const { config } = req.body;
+    // UI sends config directly, not wrapped
+    const config = req.body.config || req.body;
 
     if (!config) {
       return res.status(400).json({
-        success: false,
+        ok: false,
         error: 'Strategy configuration is required'
       });
     }
@@ -97,20 +98,18 @@ app.post("/api/backtest", async (req, res) => {
     });
 
     res.json({
-      success: true,
+      ok: true,
       runId: result.runId,
-      metricsSummary: result.metrics,
+      data: result.metrics,
       summary: result.summary,
-      trades: result.trades,
-      artifacts: result.artifacts
+      trades: result.trades
     });
 
   } catch (error) {
     console.error('Backtest API error:', error);
     res.status(500).json({
-      success: false,
-      error: 'Backtest failed',
-      message: error.message
+      ok: false,
+      error: error.message || 'Backtest failed'
     });
   }
 });
@@ -118,53 +117,35 @@ app.post("/api/backtest", async (req, res) => {
 // New /api/optimize endpoint - parameter optimization
 app.post("/api/optimize", async (req, res) => {
   try {
-    const { config, train, test, options = {} } = req.body;
+    // UI sends optimization parameters directly
+    const data = req.body;
+    const config = data.config || data;
+    const bounds = data.bounds || data.paramRanges || {};
+    const budget = Math.min(data.budget || data.iterations || 20, 50);
 
-    if (!config || !train || !test) {
+    if (!config) {
       return res.status(400).json({
-        success: false,
-        error: 'Configuration, train period, and test period are required'
+        ok: false,
+        error: 'Strategy configuration is required'
       });
     }
 
-    // Validate periods
-    if (!train.start || !train.end || !test.start || !test.end) {
-      return res.status(400).json({
-        success: false,
-        error: 'Train and test periods must have start and end dates'
-      });
-    }
-
-    const result = await optimizer.optimize(config, train, test, {
-      method: options.method || 'random',
-      iterations: Math.min(options.iterations || 20, 50), // Cap at 50
-      objective: options.objective || 'sharpe_ratio',
-      paramRanges: options.paramRanges || {}
-    });
-
-    if (!result.success) {
-      return res.status(500).json(result);
-    }
+    // Use simple optimization with parameter bounds  
+    const result = await optimizer.optimize(config, bounds, budget);
 
     res.json({
-      success: true,
+      ok: true,
       bestParams: result.bestParams,
-      oosMetrics: result.oosMetrics,
-      runId: result.testRunId,
-      summary: result.summary,
-      optimization: {
-        method: result.method,
-        iterations: result.iterations,
-        objective: result.objective
-      }
+      data: result.metrics,
+      iterations: budget,
+      message: `Optimization completed: ${budget} iterations`
     });
 
   } catch (error) {
     console.error('Optimization API error:', error);
     res.status(500).json({
-      success: false,
-      error: 'Optimization failed',
-      message: error.message
+      ok: false,
+      error: error.message || 'Optimization failed'
     });
   }
 });

@@ -233,7 +233,7 @@ class StrategyBuilder {
             };
 
             const result = await API.runBacktest(config);
-            this.updateResults(`Backtest complete:\n${JSON.stringify(result, null, 2)}`);
+            this.displayBacktestResults(result);
         } catch (error) {
             this.updateResults(`Backtest error: ${error.message}`);
         }
@@ -252,12 +252,10 @@ class StrategyBuilder {
                 params: JSON.parse(this.elements.parametersEditor.value)
             };
 
-            // Split data for train/test (example: 70%/30%)
-            const train = { start: '2025-08-20', end: '2025-08-28' };
-            const test = { start: '2025-08-28', end: '2025-09-01' };
-
-            const result = await API.optimize({ config, train, test });
-            this.updateResults(`Optimization complete:\n${JSON.stringify(result, null, 2)}`);
+            // Simple optimization with parameter bounds
+            const data = { ...config, bounds: { fastEma: [5, 20], slowEma: [15, 40], rsiLen: [10, 20] }, budget: 20 };
+            const result = await API.optimize(data);
+            this.displayOptimizeResults(result);
         } catch (error) {
             this.updateResults(`Optimization error: ${error.message}`);
         }
@@ -266,6 +264,61 @@ class StrategyBuilder {
     updateResults(message) {
         this.elements.resultsOutput.textContent = message;
         this.elements.resultsOutput.scrollTop = this.elements.resultsOutput.scrollHeight;
+    }
+
+    displayBacktestResults(result) {
+        if (!result.ok) {
+            this.updateResults(`Backtest failed: ${result.error}`);
+            return;
+        }
+
+        const metrics = result.data || result.summary || {};
+        const trades = result.trades || [];
+        
+        const winRate = (metrics.winRate || 0) * 100;
+        const netPnl = metrics.netPnl || 0;
+        const maxDD = (metrics.maxDrawdownPct || 0) * 100;
+        const sharpe = metrics.sharpe || 0;
+
+        const display = `✅ Backtest Completed (${result.runId})
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📊 Performance Metrics:
+  • Total Trades: ${trades.length || 0}
+  • Win Rate: ${winRate.toFixed(1)}%
+  • Net P&L: $${netPnl.toFixed(2)}
+  • Max Drawdown: ${maxDD.toFixed(2)}%
+  • Sharpe Ratio: ${sharpe.toFixed(2)}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🎯 Results: ${netPnl > 0 ? 'Profitable' : 'Loss'} strategy`;
+
+        this.updateResults(display);
+    }
+
+    displayOptimizeResults(result) {
+        if (!result.ok) {
+            this.updateResults(`Optimization failed: ${result.error}`);
+            return;
+        }
+
+        const bestParams = result.bestParams || {};
+        const metrics = result.data || {};
+        
+        const display = `🎯 Optimization Completed
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🔧 Best Parameters:
+  • Fast EMA: ${bestParams.fastEma || 'N/A'}
+  • Slow EMA: ${bestParams.slowEma || 'N/A'}
+  • RSI Length: ${bestParams.rsiLen || 'N/A'}
+  • RSI Long: ${bestParams.rsiLong || 'N/A'}
+  • RSI Short: ${bestParams.rsiShort || 'N/A'}
+
+📈 Performance:
+  • Iterations: ${result.iterations || 0}
+  • Best Score: ${metrics.sharpe?.toFixed(3) || 'N/A'}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+${result.message}`;
+
+        this.updateResults(display);
     }
 }
 
