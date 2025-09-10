@@ -32,8 +32,33 @@
             </section>
 
             <section class="parameters-section">
-                <h3>Parameters</h3>
-                <textarea id="parameters-editor" rows="15" cols="50" placeholder='{"fastEma": 12, "slowEma": 26, "rsiLen": 14, "rsiLong": 40}'></textarea>
+                <h3>Strategy Parameters</h3>
+                
+                <!-- User-friendly parameter controls -->
+                <div class="parameter-controls">
+                    <div class="param-group">
+                        <h4>📈 EMA (Exponential Moving Average)</h4>
+                        <div class="param-row">
+                            <label>Fast EMA Period: <input type="number" id="param-fastEma" min="1" max="50" value="12"></label>
+                            <label>Slow EMA Period: <input type="number" id="param-slowEma" min="10" max="200" value="26"></label>
+                        </div>
+                    </div>
+                    
+                    <div class="param-group">
+                        <h4>📊 RSI (Relative Strength Index)</h4>
+                        <div class="param-row">
+                            <label>RSI Period: <input type="number" id="param-rsiLen" min="2" max="50" value="14"></label>
+                            <label>Long Threshold: <input type="number" id="param-rsiLong" min="10" max="50" value="40"></label>
+                            <label>Short Threshold: <input type="number" id="param-rsiShort" min="50" max="90" value="60"></label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Advanced JSON editor (collapsible) -->
+                <details class="advanced-params">
+                    <summary>⚙️ Advanced JSON Editor</summary>
+                    <textarea id="parameters-editor" rows="8" cols="50" placeholder="Strategy parameters in JSON format"></textarea>
+                </details>
             </section>
         </div>
 

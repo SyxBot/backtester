@@ -20,8 +20,15 @@ class StrategyBuilder {
             swingTemplates: document.getElementById('swing-templates'),
             loadTemplateBtn: document.getElementById('load-template-btn'),
             
-            // Parameters
+            // Parameters - JSON editor
             parametersEditor: document.getElementById('parameters-editor'),
+            
+            // Parameters - User-friendly inputs
+            paramFastEma: document.getElementById('param-fastEma'),
+            paramSlowEma: document.getElementById('param-slowEma'),
+            paramRsiLen: document.getElementById('param-rsiLen'),
+            paramRsiLong: document.getElementById('param-rsiLong'),
+            paramRsiShort: document.getElementById('param-rsiShort'),
             
             // Indicators
             indicatorPalette: document.querySelector('.indicator-palette'),
@@ -72,8 +79,24 @@ class StrategyBuilder {
         this.elements.confirmSaveBtn.addEventListener('click', () => this.saveStrategy());
         this.elements.cancelSaveBtn.addEventListener('click', () => this.hideSaveModal());
         
-        // Parameters validation
-        this.elements.parametersEditor.addEventListener('blur', () => this.validateParameters());
+        // Parameters validation and sync from JSON editor to inputs
+        this.elements.parametersEditor.addEventListener('blur', () => {
+            this.validateParameters();
+            this.syncFromJsonEditor();
+        });
+        
+        // Parameter input synchronization
+        const paramInputs = [
+            this.elements.paramFastEma,
+            this.elements.paramSlowEma,
+            this.elements.paramRsiLen,
+            this.elements.paramRsiLong,
+            this.elements.paramRsiShort
+        ];
+        
+        paramInputs.forEach(input => {
+            input.addEventListener('input', () => this.syncParametersFromInputs());
+        });
     }
 
     async loadInitialData() {
@@ -85,9 +108,20 @@ class StrategyBuilder {
             // Load indicators
             this.indicators = await API.getIndicators();
             
-            this.updateResults('Ready to build strategy...');
+            // Auto-load first template to prevent empty parameters
+            if (this.templates.length > 0) {
+                this.selectedTemplate = this.templates[0];
+                await this.loadSelectedTemplate();
+            } else {
+                // Fallback to default parameters if no templates
+                this.loadDefaultParameters();
+            }
+            
+            this.updateResults('System loaded successfully - ready to backtest!');
         } catch (error) {
             this.updateResults(`Error loading initial data: ${error.message}`);
+            // Load default parameters as fallback
+            this.loadDefaultParameters();
         }
     }
 
@@ -145,7 +179,12 @@ class StrategyBuilder {
         }
 
         try {
-            this.elements.parametersEditor.value = JSON.stringify(this.selectedTemplate.params, null, 2);
+            const params = this.selectedTemplate.params;
+            
+            // Update both JSON editor and input fields
+            this.elements.parametersEditor.value = JSON.stringify(params, null, 2);
+            this.syncParametersToInputs(params);
+            
             this.currentConfig = { 
                 ...this.selectedTemplate,
                 dataset: this.getDatasetConfig()
@@ -188,13 +227,74 @@ class StrategyBuilder {
     }
 
     validateParameters() {
+        const editorValue = this.elements.parametersEditor.value.trim();
+        
+        // If empty, use default parameters
+        if (!editorValue) {
+            const defaultParams = this.getDefaultParameters();
+            this.elements.parametersEditor.value = JSON.stringify(defaultParams, null, 2);
+            this.currentConfig.params = defaultParams;
+            return true;
+        }
+        
         try {
-            const params = JSON.parse(this.elements.parametersEditor.value);
+            const params = JSON.parse(editorValue);
             this.currentConfig.params = params;
             return true;
         } catch (error) {
-            this.updateResults(`Invalid JSON parameters: ${error.message}`);
+            this.updateResults(`Invalid JSON parameters: ${error.message}. Please select a template or enter valid JSON.`);
             return false;
+        }
+    }
+
+    getDefaultParameters() {
+        return {
+            fastEma: 12,
+            slowEma: 26,
+            rsiLen: 14,
+            rsiLong: 40,
+            rsiShort: 60
+        };
+    }
+
+    // Load default parameters into both input fields and JSON editor
+    loadDefaultParameters() {
+        const params = this.getDefaultParameters();
+        this.syncParametersToInputs(params);
+        this.elements.parametersEditor.value = JSON.stringify(params, null, 2);
+        this.currentConfig.params = params;
+    }
+
+    // Sync parameters from user-friendly inputs to JSON editor
+    syncParametersFromInputs() {
+        const params = {
+            fastEma: parseInt(this.elements.paramFastEma.value) || 12,
+            slowEma: parseInt(this.elements.paramSlowEma.value) || 26,
+            rsiLen: parseInt(this.elements.paramRsiLen.value) || 14,
+            rsiLong: parseInt(this.elements.paramRsiLong.value) || 40,
+            rsiShort: parseInt(this.elements.paramRsiShort.value) || 60
+        };
+        
+        this.elements.parametersEditor.value = JSON.stringify(params, null, 2);
+        this.currentConfig.params = params;
+    }
+
+    // Sync parameters from JSON editor to user-friendly inputs
+    syncParametersToInputs(params) {
+        this.elements.paramFastEma.value = params.fastEma || 12;
+        this.elements.paramSlowEma.value = params.slowEma || 26;
+        this.elements.paramRsiLen.value = params.rsiLen || 14;
+        this.elements.paramRsiLong.value = params.rsiLong || 40;
+        this.elements.paramRsiShort.value = params.rsiShort || 60;
+    }
+
+    // Sync from JSON editor to input fields when JSON is manually edited
+    syncFromJsonEditor() {
+        try {
+            const params = JSON.parse(this.elements.parametersEditor.value);
+            this.syncParametersToInputs(params);
+        } catch (error) {
+            // Ignore JSON parsing errors during editing
         }
     }
 
