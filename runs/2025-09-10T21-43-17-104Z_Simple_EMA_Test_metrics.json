@@ -1,0 +1,31 @@
+{
+  "runId": "2025-09-10T21-43-17-104Z_Simple_EMA_Test",
+  "timestamp": "2025-09-10T21:43:17.693Z",
+  "metrics": {
+    "totalTrades": 10,
+    "winRate": 40,
+    "grossPnl": 275.8486845370753,
+    "netPnl": 275.8486845370753,
+    "finalEquity": 10275.848684537075,
+    "maxDrawdown": 5.261692844532031,
+    "sharpeRatio": 0.18458276747994679,
+    "profitFactor": 1.6689373877040696,
+    "dataPoints": 288,
+    "timeInMarket": 0.017361111111111112,
+    "maxRisk": 5.261692844532031,
+    "avgTradeReturn": 27.584868453707532
+  },
+  "summary": {
+    "symbol": "SOLUSD",
+    "timeframe": "60",
+    "trades": 5,
+    "wins": 2,
+    "losses": 3,
+    "winRate": 40,
+    "startBalance": 10000,
+    "finalEquity": 10275.848684537075,
+    "grossPnl": 275.8486845370753,
+    "maxDrawdownPct": 5.261692844532031
+  },
+  "duration": 4
+}

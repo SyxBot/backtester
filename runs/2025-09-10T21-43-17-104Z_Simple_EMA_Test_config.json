@@ -1,0 +1,35 @@
+{
+  "name": "Simple EMA Test",
+  "parameters": {
+    "fast_ema": 5,
+    "slow_ema": 10,
+    "rsi_period": 14,
+    "rsi_long_threshold": 50,
+    "rsi_short_threshold": 50
+  },
+  "signals": {
+    "entry": {
+      "long": [
+        {
+          "indicator": "ema_cross",
+          "condition": "fast_above_slow"
+        }
+      ]
+    },
+    "exit": {
+      "long": [
+        {
+          "indicator": "ema_cross",
+          "condition": "fast_below_slow"
+        }
+      ]
+    }
+  },
+  "dataset": {
+    "source": "kraken",
+    "symbol": "SOLUSD",
+    "interval": "60",
+    "start": "2025-08-20",
+    "end": "2025-09-01"
+  }
+}

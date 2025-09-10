@@ -37,8 +37,16 @@ class StrategyBuilder {
             // Backtest Configuration
             startDate: document.getElementById('start-date'),
             endDate: document.getElementById('end-date'),
+            exchange: document.getElementById('exchange'),
             symbol: document.getElementById('symbol'),
             interval: document.getElementById('interval'),
+            symbolButtons: document.querySelector('.symbol-buttons'),
+            
+            // Risk Management
+            positionSize: document.getElementById('position-size'),
+            maxRisk: document.getElementById('max-risk'),
+            stopLoss: document.getElementById('stop-loss'),
+            takeProfit: document.getElementById('take-profit'),
             
             // Actions
             saveStrategyBtn: document.getElementById('save-strategy-btn'),
@@ -97,6 +105,11 @@ class StrategyBuilder {
         paramInputs.forEach(input => {
             input.addEventListener('input', () => this.syncParametersFromInputs());
         });
+        
+        // Symbol preset buttons
+        if (this.elements.symbolButtons) {
+            this.elements.symbolButtons.addEventListener('click', (e) => this.handleSymbolPreset(e));
+        }
     }
 
     async loadInitialData() {
@@ -207,6 +220,22 @@ class StrategyBuilder {
         } else {
             event.target.classList.add('selected');
             this.selectedIndicators.add(indicator);
+        }
+    }
+
+    handleSymbolPreset(e) {
+        if (e.target.classList.contains('symbol-preset')) {
+            // Remove selection from all buttons
+            document.querySelectorAll('.symbol-preset').forEach(btn => btn.classList.remove('selected'));
+            
+            // Add selection to clicked button  
+            e.target.classList.add('selected');
+            
+            // Update symbol input
+            const symbol = e.target.dataset.symbol;
+            if (this.elements.symbol) {
+                this.elements.symbol.value = symbol;
+            }
         }
     }
 
@@ -442,11 +471,20 @@ ${result.message}`;
 
     getDatasetConfig() {
         return {
-            source: 'kraken',
+            source: this.elements.exchange?.value || 'kraken',
             symbol: this.elements.symbol.value || 'SOLUSD',
             interval: this.elements.interval.value || '60',
             start: this.elements.startDate.value || '2025-07-15',
             end: this.elements.endDate.value || '2025-09-01'
+        };
+    }
+
+    getRiskManagementConfig() {
+        return {
+            position_size: parseFloat(this.elements.positionSize?.value || 100),
+            max_risk: parseFloat(this.elements.maxRisk?.value || 2),
+            stop_loss: parseFloat(this.elements.stopLoss?.value || 0),
+            take_profit: parseFloat(this.elements.takeProfit?.value || 0)
         };
     }
 
@@ -587,7 +625,8 @@ ${result.message}`;
             engine: {
                 balance: 10000,
                 fee: 0.001,
-                slip: 0.0005
+                slip: 0.0005,
+                ...this.getRiskManagementConfig()
             }
         };
     }
