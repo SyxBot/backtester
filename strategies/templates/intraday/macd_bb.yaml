@@ -1,0 +1,63 @@
+name: "MACD Bollinger Bands"
+category: intraday
+description: "MACD signal confirmation with Bollinger Bands squeeze and breakout"
+timeframes: ["15m", "1h"]
+
+parameters:
+  risk_fraction: 0.02
+  stop_loss_pct: 0.015
+  take_profit_pct: 0.03
+  max_positions: 2
+  
+  indicators:
+    macd:
+      type: macd
+      fast_period: 12
+      slow_period: 26
+      signal_period: 9
+      source: close
+    bb:
+      type: bollinger_bands
+      period: 20
+      std_dev: 2
+      source: close
+    volume:
+      type: volume
+
+signals:
+  entry:
+    long:
+      - indicator: macd.histogram
+        operator: ">"
+        value: 0
+      - indicator: price
+        operator: "<"
+        value: bb.lower
+      - indicator: volume
+        operator: ">"
+        value: volume.sma_20
+    short:
+      - indicator: macd.histogram
+        operator: "<"
+        value: 0
+      - indicator: price
+        operator: ">"
+        value: bb.upper
+      - indicator: volume
+        operator: ">"
+        value: volume.sma_20
+  
+  exit:
+    conditions:
+      - indicator: price
+        operator: ">"
+        value: bb.middle
+        applies_to: long
+      - indicator: price
+        operator: "<"
+        value: bb.middle
+        applies_to: short
+    stop_loss: true
+    take_profit: true
+    time_based:
+      max_bars: 200

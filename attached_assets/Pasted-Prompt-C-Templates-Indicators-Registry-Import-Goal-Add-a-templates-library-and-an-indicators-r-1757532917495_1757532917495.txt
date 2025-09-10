@@ -1,0 +1,87 @@
+Prompt C — Templates, Indicators Registry & Import
+
+Goal
+Add a templates library and an indicators registry with import capability so users can combine built-ins or upload custom indicators for backtesting.
+
+File Scope
+Create/Edit only:
+
+strategies/templates/{scalping,intraday,swing}/*.yaml
+
+strategies/schema.yaml (template DSL schema: fields, types, bounds)
+
+src/indicators/registry.(js|ts|py)
+
+src/indicators/builtins/*.(js|ts|py) (stubs for EMA, SMA, RSI, MACD, ATR, Donchian, BB, VWAP, ADX, Volume)
+
+src/server/routes/indicators.(js|ts)
+
+README.md
+
+Phase
+Patch Only
+
+Rules
+
+Templates must be parametric (entries, exits, stops, take-profit, risk_fraction, indicator windows).
+
+Registry must expose {name, inputs, params, output} metadata and a safe loader for user-imported indicators placed under src/indicators/custom/ (blocked from file writes outside that folder).
+
+Backend endpoints to implement now:
+
+GET /api/templates → grouped list + paths
+
+GET /api/indicators → built-ins + custom detected
+
+POST /api/indicators/import → accept a single file, validate minimal signature, save to src/indicators/custom/
+
+No heavy deps; keep validation simple.
+
+Deliverables
+
+Unified diff patch adding the YAML templates, schema, registry, built-ins stubs, routes, and README notes; plus a 2–3 sentence rationale. Nothing else.
+
+Prompt D — Save/Load, Backtest Bridge & Optimizer Stub
+
+Goal
+Enable save & load of strategy configs, validate/merge template + overrides + indicators, run a backtest, and launch a cheap optimizer (small random/Bayesian search) with train/test split.
+
+File Scope
+Create/Edit only:
+
+src/server/routes/strategy.(js|ts) (validate, save, load)
+
+src/server/validate.(js|ts) (schema checks + indicator presence)
+
+src/backtester/run.(js|ts|py) (bridge that calls existing engine/CLI)
+
+src/opt/search.(js|ts|py) (small tuner; train-only; returns best params)
+
+runs/.gitkeep, strategies/user/.gitkeep
+
+README.md
+
+Phase
+Patch Only
+
+Rules
+
+Implement endpoints:
+
+POST /api/strategy/validate → {ok, errors, mergedConfig}
+
+POST /api/strategy/save → writes strategies/user/<name>.json
+
+GET /api/strategy/list and GET /api/strategy/:name
+
+POST /api/backtest → returns {runId, metricsSummary} and saves runs/<ts>_<name>.metrics.json
+
+POST /api/optimize → small search over parameter bounds; returns {bestParams, oosMetrics, runId}
+
+Backtests must respect next-bar execution, fee/slippage if available, and write artifacts to runs/.
+
+No new heavy deps; if an optimizer lib already exists, use it; otherwise implement small random/grid search (≤ N=50).
+
+Deliverables
+
+Unified diff patch creating the routes, validator, backtest bridge, optimizer stub, and README quickstart (curl examples); plus a 2–3 sentence rationale. Nothing else.

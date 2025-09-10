@@ -1,0 +1,56 @@
+name: "EMA/RSI Scalping"
+category: scalping
+description: "Fast EMA crossover with RSI oversold/overbought levels for scalping trades"
+timeframes: ["1m", "5m"]
+
+parameters:
+  risk_fraction: 0.01
+  stop_loss_pct: 0.005
+  take_profit_pct: 0.01
+  max_positions: 1
+  
+  indicators:
+    ema_fast:
+      type: ema
+      period: 5
+      source: close
+    ema_slow:
+      type: ema
+      period: 13
+      source: close
+    rsi:
+      type: rsi
+      period: 9
+      source: close
+
+signals:
+  entry:
+    long:
+      - indicator: ema_fast
+        operator: ">"
+        value: ema_slow
+      - indicator: rsi
+        operator: "<="
+        value: 30
+    short:
+      - indicator: ema_fast
+        operator: "<"
+        value: ema_slow
+      - indicator: rsi
+        operator: ">="
+        value: 70
+  
+  exit:
+    conditions:
+      - indicator: ema_fast
+        operator: "crosses_below"
+        value: ema_slow
+        applies_to: long
+      - indicator: ema_fast
+        operator: "crosses_above"
+        value: ema_slow
+        applies_to: short
+    stop_loss: true
+    take_profit: true
+    time_based:
+      max_bars: 50

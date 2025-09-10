@@ -1,0 +1,111 @@
+# Strategy Template Schema
+# Defines the structure and validation rules for strategy templates
+
+strategy:
+  type: object
+  required: [name, category, description, parameters, signals]
+  properties:
+    name:
+      type: string
+      description: Human-readable strategy name
+    category:
+      type: string
+      enum: [scalping, intraday, swing]
+      description: Trading timeframe category
+    description:
+      type: string
+      description: Strategy explanation
+    timeframes:
+      type: array
+      items:
+        type: string
+      description: Supported timeframes (e.g., ["1m", "5m", "1h"])
+    
+    parameters:
+      type: object
+      description: Configurable strategy parameters
+      properties:
+        risk_fraction:
+          type: number
+          minimum: 0.001
+          maximum: 1.0
+          default: 0.02
+          description: Fraction of capital risked per trade
+        stop_loss_pct:
+          type: number
+          minimum: 0.001
+          maximum: 0.5
+          default: 0.02
+          description: Stop loss percentage
+        take_profit_pct:
+          type: number
+          minimum: 0.001
+          maximum: 1.0
+          default: 0.04
+          description: Take profit percentage
+        max_positions:
+          type: integer
+          minimum: 1
+          maximum: 10
+          default: 1
+          description: Maximum concurrent positions
+        indicators:
+          type: object
+          description: Indicator configurations
+          additionalProperties:
+            type: object
+            properties:
+              period:
+                type: integer
+                minimum: 1
+                maximum: 200
+              source:
+                type: string
+                enum: [close, high, low, open, hl2, hlc3, ohlc4]
+                default: close
+    
+    signals:
+      type: object
+      required: [entry, exit]
+      properties:
+        entry:
+          type: object
+          required: [long, short]
+          properties:
+            long:
+              type: array
+              items:
+                type: object
+                properties:
+                  indicator:
+                    type: string
+                  operator:
+                    type: string
+                    enum: [">", "<", ">=", "<=", "==", "!=", "crosses_above", "crosses_below"]
+                  value:
+                    oneOf:
+                      - type: number
+                      - type: string  # for referencing other indicators
+            short:
+              type: array
+              items:
+                type: object
+        exit:
+          type: object
+          properties:
+            conditions:
+              type: array
+              items:
+                type: object
+            stop_loss:
+              type: boolean
+              default: true
+            take_profit:
+              type: boolean
+              default: true
+            time_based:
+              type: object
+              properties:
+                max_bars:
+                  type: integer
+                  minimum: 1

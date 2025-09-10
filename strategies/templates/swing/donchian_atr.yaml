@@ -1,0 +1,68 @@
+name: "Donchian ATR Breakout"
+category: swing
+description: "Donchian channel breakout with ATR-based position sizing and stops"
+timeframes: ["4h", "1d"]
+
+parameters:
+  risk_fraction: 0.03
+  stop_loss_pct: 0.025
+  take_profit_pct: 0.06
+  max_positions: 3
+  
+  indicators:
+    donchian:
+      type: donchian_channels
+      period: 20
+      source: close
+    atr:
+      type: atr
+      period: 14
+    volume:
+      type: volume
+    ema_trend:
+      type: ema
+      period: 50
+      source: close
+
+signals:
+  entry:
+    long:
+      - indicator: price
+        operator: ">"
+        value: donchian.upper
+      - indicator: price
+        operator: ">"
+        value: ema_trend
+      - indicator: volume
+        operator: ">"
+        value: volume.sma_20
+    short:
+      - indicator: price
+        operator: "<"
+        value: donchian.lower
+      - indicator: price
+        operator: "<"
+        value: ema_trend
+      - indicator: volume
+        operator: ">"
+        value: volume.sma_20
+  
+  exit:
+    conditions:
+      - indicator: price
+        operator: "<"
+        value: donchian.middle
+        applies_to: long
+      - indicator: price
+        operator: ">"
+        value: donchian.middle
+        applies_to: short
+    stop_loss: true
+    take_profit: true
+    time_based:
+      max_bars: 500
+
+position_sizing:
+  method: atr_based
+  atr_multiplier: 2.0
+  max_risk_per_trade: 0.02

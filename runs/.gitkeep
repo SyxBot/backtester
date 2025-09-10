@@ -1,0 +1,5 @@
+# Keep this directory for backtest run artifacts
+# Files in this directory:
+# - {runId}_metrics.json - Backtest performance metrics
+# - {runId}_trades.csv - Trade history
+# - {runId}_config.json - Strategy configuration used

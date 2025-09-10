@@ -1,0 +1,73 @@
+name: "EMA/RSI Swing"
+category: swing
+description: "Classic EMA crossover with RSI momentum confirmation for swing trading"
+timeframes: ["1h", "4h", "1d"]
+
+parameters:
+  risk_fraction: 0.025
+  stop_loss_pct: 0.02
+  take_profit_pct: 0.05
+  max_positions: 2
+  
+  indicators:
+    ema_fast:
+      type: ema
+      period: 12
+      source: close
+    ema_slow:
+      type: ema
+      period: 26
+      source: close
+    rsi:
+      type: rsi
+      period: 14
+      source: close
+    adx:
+      type: adx
+      period: 14
+
+signals:
+  entry:
+    long:
+      - indicator: ema_fast
+        operator: "crosses_above"
+        value: ema_slow
+      - indicator: rsi
+        operator: "<="
+        value: 40
+      - indicator: adx
+        operator: ">="
+        value: 25
+    short:
+      - indicator: ema_fast
+        operator: "crosses_below"
+        value: ema_slow
+      - indicator: rsi
+        operator: ">="
+        value: 60
+      - indicator: adx
+        operator: ">="
+        value: 25
+  
+  exit:
+    conditions:
+      - indicator: ema_fast
+        operator: "crosses_below"
+        value: ema_slow
+        applies_to: long
+      - indicator: ema_fast
+        operator: "crosses_above"
+        value: ema_slow
+        applies_to: short
+      - indicator: rsi
+        operator: ">"
+        value: 70
+        applies_to: long
+      - indicator: rsi
+        operator: "<"
+        value: 30
+        applies_to: short
+    stop_loss: true
+    take_profit: true
+    time_based:
+      max_bars: 300
