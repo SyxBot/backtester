@@ -236,16 +236,24 @@ src/
 runs/                   # Backtest artifacts and history
 ```
 
-## AI Controls
+## Web Strategy Builder
 
-The Strategy Builder includes AI command integration for automated backtesting and optimization. Use the Python UI with "Run Backtest", "Grid Search", and "Export Results" buttons to execute strategies via the Node.js bridge. Rate limits apply: 10 calls per session with 5-second cooldowns to prevent overuse.
-
-**CLI Usage:**
+The primary interface is the web-based Strategy Builder accessible via:
 ```bash
-# Run Python Strategy Builder with AI commands
-python ui/strategy_builder.py
+bash scripts/run_backtest.sh --ui
+# Navigate to http://localhost:5000 and use the Strategy Builder tab
+```
 
-# Direct CLI access to optimizers
+**Features:**
+- Template-based strategy creation with EMA/RSI, MACD/BB, and Donchian/ATR strategies
+- Real-time parameter editing with JSON validation
+- One-click backtesting with formatted results display
+- Parameter optimization with customizable bounds
+- Strategy import/export functionality
+
+**Legacy CLI Access (deprecated):**
+```bash
+# Direct CLI access to optimizers  
 node src/opt/search_cli.js --grid config.json --max 20
 node engine/backtester_cli.js --config config.json
 ```

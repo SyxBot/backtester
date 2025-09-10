@@ -1,4 +1,12 @@
-"""Strategy Builder UI with Python import support."""
+"""
+⚠️  DEPRECATED: This Tkinter GUI is deprecated as of September 2025
+    
+Use the web interface instead: `bash scripts/run_backtest.sh --ui`
+Navigate to http://localhost:5000 and use the Strategy Builder tab.
+
+The web interface provides the same functionality with a better user experience.
+This file is kept for legacy compatibility but will be removed in future versions.
+"""
 
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk

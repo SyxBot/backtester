@@ -1,4 +1,11 @@
-"""Node.js bridge for executing JavaScript backtests and optimizations."""
+"""
+⚠️  DEPRECATED: This Python-to-Node.js bridge is deprecated as of September 2025
+
+Use the web interface API directly instead: http://localhost:5000/api/backtest and /api/optimize
+The web Strategy Builder now calls Node.js endpoints directly without Python intermediaries.
+
+This bridge system is kept for legacy compatibility but will be removed in future versions.
+"""
 
 import json
 import subprocess
