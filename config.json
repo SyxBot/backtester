@@ -1,0 +1,24 @@
+{
+  "source": "kraken",
+  "symbol": "SOLUSD",
+  "interval": 60,
+  "start": "2025-08-20",
+  "end": "2025-09-01",
+  "strategy": "ema_rsi",
+  "strategyParams": {
+    "fastEma": 12,
+    "slowEma": 26,
+    "rsiLen": 14,
+    "rsiLong": 40
+  },
+  "engine": {
+    "balance": 10000,
+    "fee": 0.001,
+    "slip": 0.0005,
+    "csv": "trades.csv",
+    "n8n": "http://localhost:5678/webhook/backtest-log",
+    "n8nUser": "",
+    "n8nPass": "",
+    "logSignals": true
+  }
+}
