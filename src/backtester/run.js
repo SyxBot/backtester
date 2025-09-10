@@ -190,7 +190,8 @@ class BacktestRunner {
         extracted.fastEma = extracted.fastEma || params.fast_ema || 12;
         extracted.slowEma = extracted.slowEma || params.slow_ema || 26;
         extracted.rsiLen = extracted.rsiLen || params.rsi_period || 14;
-        extracted.rsiLong = extracted.rsiLong || params.rsi_long || 40;
+        extracted.rsiLong = extracted.rsiLong || params.rsi_long_threshold || 40;
+        extracted.rsiShort = extracted.rsiShort || params.rsi_short_threshold || 60;
 
         return extracted;
     }

@@ -1,0 +1,31 @@
+{
+  "runId": "2025-09-10T21-38-31-664Z_Test_Fixed_Parameters",
+  "timestamp": "2025-09-10T21:38:32.296Z",
+  "metrics": {
+    "totalTrades": 2,
+    "winRate": 100,
+    "grossPnl": 17.791580122704545,
+    "netPnl": 17.791580122704545,
+    "finalEquity": 10017.791580122705,
+    "maxDrawdown": 0.1595652968366175,
+    "sharpeRatio": 0,
+    "profitFactor": null,
+    "dataPoints": 408,
+    "timeInMarket": 0.0024509803921568627,
+    "maxRisk": 0.1595652968366175,
+    "avgTradeReturn": 8.895790061352272
+  },
+  "summary": {
+    "symbol": "SOLUSD",
+    "timeframe": "60",
+    "trades": 1,
+    "wins": 1,
+    "losses": 0,
+    "winRate": 100,
+    "startBalance": 10000,
+    "finalEquity": 10017.791580122705,
+    "grossPnl": 17.791580122704545,
+    "maxDrawdownPct": 0.1595652968366175
+  },
+  "duration": 10
+}

@@ -44,7 +44,8 @@ const defaults = {
   fastEma: 12,
   slowEma: 26,
   rsiLen: 14,
-  rsiLong: 40
+  rsiLong: 40,
+  rsiShort: 60
 };
 
 let params = { ...defaults };
@@ -75,11 +76,25 @@ export function onBar(ctx) {
   const ready = Number.isFinite(ind.fastEma) && Number.isFinite(ind.slowEma) && Number.isFinite(ind.rsi);
   if (!ready) return { signal: "HOLD" };
 
+  // Long entry: Fast EMA above Slow EMA + RSI oversold  
   if (ctx.state.pos === 0 && ind.fastEma > ind.slowEma && ind.rsi <= params.rsiLong) {
     return { signal: "BUY" };
   }
+  
+  // Short entry: Fast EMA below Slow EMA + RSI overbought
+  if (ctx.state.pos === 0 && ind.fastEma < ind.slowEma && ind.rsi >= params.rsiShort) {
+    return { signal: "SELL" };
+  }
+  
+  // Exit long position: Fast EMA crosses below Slow EMA
   if (ctx.state.pos > 0 && ind.fastEma < ind.slowEma) {
     return { signal: "SELL" };
   }
+  
+  // Exit short position: Fast EMA crosses above Slow EMA  
+  if (ctx.state.pos < 0 && ind.fastEma > ind.slowEma) {
+    return { signal: "BUY" };
+  }
+  
   return { signal: "HOLD" };
 }
