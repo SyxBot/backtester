@@ -62,6 +62,8 @@ class StrategyBuilder {
             optResultsBody: document.getElementById('opt-results-body'),
             exportCsvBtn: document.getElementById('export-csv-btn'),
             exportPngBtn: document.getElementById('export-png-btn'),
+            optimizationProgress: document.getElementById('optimization-progress'),
+            progressText: document.getElementById('progress-text'),
             equityChart: document.getElementById('equity-chart'),
             equityChartContainer: document.getElementById('equity-chart-container'),
             
@@ -397,8 +399,6 @@ class StrategyBuilder {
         }
 
         try {
-            this.updateResults('Running optimization...');
-            
             const params = JSON.parse(this.elements.parametersEditor.value);
             const config = this.compileStrategy({
                 ...this.currentConfig,
@@ -406,18 +406,56 @@ class StrategyBuilder {
                 params
             });
 
-            // Get bounds from UI inputs
+            // Get bounds with step controls from UI inputs
             const bounds = {
-                fastEma: [parseInt(this.elements.fastEmaMin.value), parseInt(this.elements.fastEmaMax.value)],
-                slowEma: [parseInt(this.elements.slowEmaMin.value), parseInt(this.elements.slowEmaMax.value)],
-                rsiLen: [parseInt(this.elements.rsiLenMin.value), parseInt(this.elements.rsiLenMax.value)],
-                rsiLong: [parseInt(this.elements.rsiLongMin.value), parseInt(this.elements.rsiLongMax.value)]
+                fast_ema: {
+                    min: parseInt(document.getElementById('fast-ema-min').value),
+                    max: parseInt(document.getElementById('fast-ema-max').value),
+                    step: parseInt(document.getElementById('fast-ema-step').value)
+                },
+                slow_ema: {
+                    min: parseInt(document.getElementById('slow-ema-min').value),
+                    max: parseInt(document.getElementById('slow-ema-max').value),
+                    step: parseInt(document.getElementById('slow-ema-step').value)
+                },
+                rsi_period: {
+                    min: parseInt(document.getElementById('rsi-len-min').value),
+                    max: parseInt(document.getElementById('rsi-len-max').value),
+                    step: parseInt(document.getElementById('rsi-len-step').value)
+                },
+                rsi_long_threshold: {
+                    min: parseInt(document.getElementById('rsi-long-min').value),
+                    max: parseInt(document.getElementById('rsi-long-max').value),
+                    step: parseInt(document.getElementById('rsi-long-step').value)
+                }
             };
-            const budget = parseInt(this.elements.maxTrials.value) || 20;
-            const data = { ...config, bounds, budget };
+            
+            const budget = parseInt(document.getElementById('max-trials').value) || 20;
+            const algorithm = document.getElementById('opt-algorithm').value;
+            const objective = document.getElementById('objective-metric').value;
+            const timeLimit = parseInt(document.getElementById('time-limit').value) || 5;
+
+            this.showOptimizationProgress('Starting optimization...');
+
+            const data = {
+                config,
+                bounds,
+                budget,
+                algorithm,
+                objective,
+                timeLimit: timeLimit * 60 // Convert to seconds
+            };
+
             const result = await API.optimize(data);
-            this.displayOptimizeResults(result);
+            this.hideOptimizationProgress();
+            
+            if (result.ok && result.splits) {
+                this.displayOptimizeResults({ ...result, splits: result.splits.slice(0, 20) });
+            } else {
+                this.displayOptimizeResults(result);
+            }
         } catch (error) {
+            this.hideOptimizationProgress();
             this.updateResults(`Optimization error: ${error.message}`);
         }
     }
@@ -793,6 +831,15 @@ ${result.message}`;
         a.href = url;
         a.download = 'equity_curve.png';
         a.click();
+    }
+
+    showOptimizationProgress(text) {
+        this.elements.optimizationProgress.style.display = 'block';
+        this.elements.progressText.textContent = text;
+    }
+
+    hideOptimizationProgress() {
+        this.elements.optimizationProgress.style.display = 'none';
     }
 }
 

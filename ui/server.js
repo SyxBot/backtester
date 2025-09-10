@@ -122,6 +122,9 @@ app.post("/api/optimize", async (req, res) => {
     const config = data.config || data;
     const bounds = data.bounds || data.paramRanges || {};
     const budget = Math.min(data.budget || data.iterations || 20, 50);
+    const algorithm = data.algorithm || 'grid';
+    const objective = data.objective || 'sharpe';
+    const timeLimit = data.timeLimit || 300; // 5 minutes default
 
     if (!config) {
       return res.status(400).json({
@@ -130,8 +133,12 @@ app.post("/api/optimize", async (req, res) => {
       });
     }
 
-    // Use simple optimization with parameter bounds  
-    const result = await optimizer.optimize(config, bounds, budget);
+    // Use optimization with enhanced parameters
+    const result = await optimizer.optimize(config, bounds, budget, {
+      algorithm,
+      objective,
+      timeLimit
+    });
 
     res.json({
       ok: true,
@@ -139,7 +146,9 @@ app.post("/api/optimize", async (req, res) => {
       oosMetrics: result.oosMetrics,
       splits: result.splits,
       iterations: result.iterations,
-      message: result.message
+      message: result.message,
+      algorithm,
+      objective
     });
 
   } catch (error) {
