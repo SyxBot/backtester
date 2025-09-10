@@ -1,0 +1,31 @@
+{
+  "runId": "2025-09-10T23-32-38-605Z_EMA_RSI_Scalping",
+  "timestamp": "2025-09-10T23:32:39.088Z",
+  "metrics": {
+    "totalTrades": 0,
+    "winRate": 0,
+    "grossPnl": 0,
+    "netPnl": 0,
+    "finalEquity": 10000,
+    "maxDrawdown": 0,
+    "sharpeRatio": 0,
+    "profitFactor": 0,
+    "dataPoints": 481,
+    "timeInMarket": 0,
+    "maxRisk": 0,
+    "avgTradeReturn": 0
+  },
+  "summary": {
+    "symbol": "SOLUSD",
+    "timeframe": "60",
+    "trades": 0,
+    "wins": 0,
+    "losses": 0,
+    "winRate": 0,
+    "startBalance": 10000,
+    "finalEquity": 10000,
+    "grossPnl": 0,
+    "maxDrawdownPct": 0
+  },
+  "duration": 5
+}
