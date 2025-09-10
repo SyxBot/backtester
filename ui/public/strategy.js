@@ -91,6 +91,12 @@ class StrategyBuilder {
         this.elements.optimizeBtn.addEventListener('click', () => this.optimize());
         this.elements.resetBtn.addEventListener('click', () => this.resetResults());
         
+        // Walk-forward toggle
+        document.getElementById('walk-forward-enabled').addEventListener('change', (e) => {
+            const controls = document.getElementById('walk-forward-controls');
+            controls.style.display = e.target.checked ? 'block' : 'none';
+        });
+        
         // Modal
         this.elements.confirmSaveBtn.addEventListener('click', () => this.saveStrategy());
         this.elements.cancelSaveBtn.addEventListener('click', () => this.hideSaveModal());
@@ -470,6 +476,11 @@ class StrategyBuilder {
             this.updateResults(`Backtest failed: ${result.error}`);
             return;
         }
+        
+        if (result.windows) {
+            this.displayWalkForwardResults(result);
+            return;
+        }
 
         const metrics = result.data || result.summary || {};
         const trades = result.trades || [];
@@ -548,13 +559,25 @@ ${result.message}`;
     }
 
     getDatasetConfig() {
-        return {
+        const walkForwardEnabled = document.getElementById('walk-forward-enabled').checked;
+        
+        const config = {
             source: this.elements.exchange?.value || 'kraken',
             symbol: this.elements.symbol.value || 'SOLUSD',
             interval: this.elements.interval.value || '60',
             start: this.elements.startDate.value || '2025-07-15',
             end: this.elements.endDate.value || '2025-09-01'
         };
+        
+        if (walkForwardEnabled) {
+            config.walkForward = {
+                windowDays: parseInt(document.getElementById('window-days').value) || 30,
+                stepDays: parseInt(document.getElementById('step-days').value) || 7,
+                oosRatio: parseFloat(document.getElementById('oos-ratio').value) || 0.3
+            };
+        }
+        
+        return config;
     }
 
     getRiskManagementConfig() {
@@ -840,6 +863,28 @@ ${result.message}`;
 
     hideOptimizationProgress() {
         this.elements.optimizationProgress.style.display = 'none';
+    }
+    
+    displayWalkForwardResults(result) {
+        const overall = result.overall || {};
+        const windows = result.windows || [];
+        
+        let display = `🔄 Walk-Forward Analysis Completed (${result.runId})
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📊 Overall OOS Performance:
+  • OOS Sharpe: ${(overall.oos_sharpe || 0).toFixed(2)}
+  • OOS Profit Factor: ${(overall.oos_pf || 0).toFixed(2)}
+  • OOS Win Rate: ${((overall.oos_winrate || 0) * 100).toFixed(1)}%
+  • Total Windows: ${windows.length}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📈 Window Details:\n`;
+        
+        windows.forEach((window, i) => {
+            display += `  Window ${i + 1} (${window.start} - ${window.end}):\n`;
+            display += `    Train Sharpe: ${(window.train_metric || 0).toFixed(2)}, OOS Sharpe: ${(window.oos_metric || 0).toFixed(2)}\n`;
+        });
+        
+        this.updateResults(display);
     }
 }
 
