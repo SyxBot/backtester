@@ -242,11 +242,12 @@ class StrategyBuilder {
         try {
             this.updateResults('Running backtest...');
             
-            const config = {
+            const params = JSON.parse(this.elements.parametersEditor.value);
+            const config = this.compileStrategy({
                 ...this.currentConfig,
                 dataset: this.getDatasetConfig(),
-                params: JSON.parse(this.elements.parametersEditor.value)
-            };
+                params
+            });
 
             const result = await API.runBacktest(config);
             this.displayBacktestResults(result);
@@ -263,11 +264,12 @@ class StrategyBuilder {
         try {
             this.updateResults('Running optimization...');
             
-            const config = {
+            const params = JSON.parse(this.elements.parametersEditor.value);
+            const config = this.compileStrategy({
                 ...this.currentConfig,
                 dataset: this.getDatasetConfig(),
-                params: JSON.parse(this.elements.parametersEditor.value)
-            };
+                params
+            });
 
             // Simple optimization with parameter bounds
             const data = { ...config, bounds: { fastEma: [5, 20], slowEma: [15, 40], rsiLen: [10, 20] }, budget: 20 };
@@ -343,7 +345,7 @@ ${result.message}`;
             source: 'kraken',
             symbol: this.elements.symbol.value || 'SOLUSD',
             interval: this.elements.interval.value || '60',
-            start: this.elements.startDate.value || '2025-08-20',
+            start: this.elements.startDate.value || '2025-07-15',
             end: this.elements.endDate.value || '2025-09-01'
         };
     }
@@ -399,6 +401,95 @@ ${result.message}`;
 
         // Reset file input
         event.target.value = '';
+    }
+
+    // Compile strategy from UI format to backend expected format
+    compileStrategy(strategyData) {
+        const params = strategyData.params || {};
+        const name = strategyData.name || this.selectedTemplate?.name || 'Custom Strategy';
+        
+        // Convert UI params to backend parameters format
+        const parameters = {
+            // EMA parameters
+            fast_ema: params.fastEma || 12,
+            slow_ema: params.slowEma || 26,
+            
+            // RSI parameters  
+            rsi_period: params.rsiLen || 14,
+            rsi_long_threshold: params.rsiLong || 40,
+            rsi_short_threshold: params.rsiShort || 60,
+            
+            // Additional parameters
+            ...params
+        };
+
+        // Generate signals based on strategy type (EMA/RSI default)
+        const signals = {
+            entry: {
+                long: [
+                    {
+                        indicator: "ema_cross",
+                        condition: "fast_above_slow",
+                        params: {
+                            fast: parameters.fast_ema,
+                            slow: parameters.slow_ema
+                        }
+                    },
+                    {
+                        indicator: "rsi",
+                        condition: "below_threshold",
+                        params: {
+                            period: parameters.rsi_period,
+                            threshold: parameters.rsi_long_threshold
+                        }
+                    }
+                ],
+                short: [
+                    {
+                        indicator: "ema_cross", 
+                        condition: "fast_below_slow",
+                        params: {
+                            fast: parameters.fast_ema,
+                            slow: parameters.slow_ema
+                        }
+                    },
+                    {
+                        indicator: "rsi",
+                        condition: "above_threshold", 
+                        params: {
+                            period: parameters.rsi_period,
+                            threshold: parameters.rsi_short_threshold || 60
+                        }
+                    }
+                ]
+            },
+            exit: {
+                long: [
+                    {
+                        indicator: "ema_cross",
+                        condition: "fast_below_slow"
+                    }
+                ],
+                short: [
+                    {
+                        indicator: "ema_cross", 
+                        condition: "fast_above_slow"
+                    }
+                ]
+            }
+        };
+
+        return {
+            name,
+            parameters,
+            signals,
+            dataset: strategyData.dataset || this.getDatasetConfig(),
+            engine: {
+                balance: 10000,
+                fee: 0.001,
+                slip: 0.0005
+            }
+        };
     }
 }
 

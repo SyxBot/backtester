@@ -1,0 +1,31 @@
+{
+  "runId": "2025-09-10T21-08-45-784Z_Test_EMA_RSI_Strategy",
+  "timestamp": "2025-09-10T21:08:46.156Z",
+  "metrics": {
+    "totalTrades": 4,
+    "winRate": 50,
+    "grossPnl": -46.88932935079538,
+    "netPnl": -46.88932935079538,
+    "finalEquity": 9953.110670649205,
+    "maxDrawdown": 0.6456603629271012,
+    "sharpeRatio": -0.5679432966353974,
+    "profitFactor": 0.27377717383451255,
+    "dataPoints": 288,
+    "timeInMarket": 0.006944444444444444,
+    "maxRisk": 0.6456603629271012,
+    "avgTradeReturn": -11.722332337698845
+  },
+  "summary": {
+    "symbol": "SOLUSD",
+    "timeframe": "60",
+    "trades": 2,
+    "wins": 1,
+    "losses": 1,
+    "winRate": 50,
+    "startBalance": 10000,
+    "finalEquity": 9953.110670649205,
+    "grossPnl": -46.88932935079538,
+    "maxDrawdownPct": 0.6456603629271012
+  },
+  "duration": 4
+}
