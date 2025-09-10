@@ -428,4 +428,20 @@
 #opt-results-table th {
     background: #f5f5f5;
     font-weight: bold;
+    cursor: pointer;
+    user-select: none;
+}
+
+#opt-results-table th:hover {
+    background: #e8e8e8;
+}
+
+#opt-results-table tbody tr:hover {
+    background: #f9f9f9;
+    cursor: pointer;
+}
+
+#equity-chart-container {
+    border-top: 1px solid #eee;
+    padding-top: 15px;
 }

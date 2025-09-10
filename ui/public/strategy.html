@@ -180,13 +180,17 @@
                     <pre id="results-output">Ready to build strategy...</pre>
                 </div>
                 <div id="optimization-results" style="display: none;">
-                    <h4>Optimization Results</h4>
+                    <h4>Optimization Results <button id="export-csv-btn" style="font-size: 12px; margin-left: 10px;">Export CSV</button></h4>
                     <table id="opt-results-table">
                         <thead>
-                            <tr><th>Rank</th><th>Fast EMA</th><th>Slow EMA</th><th>RSI Len</th><th>RSI Long</th><th>Score</th><th>Trades</th><th>Win Rate</th></tr>
+                            <tr><th onclick="sortTable(0)">Rank</th><th onclick="sortTable(1)">Fast EMA</th><th onclick="sortTable(2)">Slow EMA</th><th onclick="sortTable(3)">RSI Len</th><th onclick="sortTable(4)">RSI Long</th><th onclick="sortTable(5)">Score</th><th onclick="sortTable(6)">Trades</th><th onclick="sortTable(7)">Win Rate</th></tr>
                         </thead>
                         <tbody id="opt-results-body"></tbody>
                     </table>
+                </div>
+                <div id="equity-chart-container" style="display: none; margin-top: 20px;">
+                    <h4>Equity Curve <button id="export-png-btn" style="font-size: 12px; margin-left: 10px;">Export PNG</button></h4>
+                    <canvas id="equity-chart" width="800" height="300" style="border: 1px solid #ddd; width: 100%; max-width: 800px;"></canvas>
                 </div>
             </section>
         </div>
@@ -206,6 +210,7 @@
     </div>
 
     <script src="api.js"></script>
+    <script src="sortTable.js"></script>
     <script src="strategy.js"></script>
 </body>
 </html>

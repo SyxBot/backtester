@@ -1,0 +1,31 @@
+{
+  "runId": "2025-09-10T23-28-37-254Z_Test_Equity_Data",
+  "timestamp": "2025-09-10T23:28:37.525Z",
+  "metrics": {
+    "totalTrades": 2,
+    "winRate": 100,
+    "grossPnl": 17.791580122704545,
+    "netPnl": 17.791580122704545,
+    "finalEquity": 10017.791580122705,
+    "maxDrawdown": 0.1595652968366175,
+    "sharpeRatio": 0,
+    "profitFactor": null,
+    "dataPoints": 168,
+    "timeInMarket": 0.005952380952380952,
+    "maxRisk": 0.1595652968366175,
+    "avgTradeReturn": 8.895790061352272
+  },
+  "summary": {
+    "symbol": "SOLUSD",
+    "timeframe": "60",
+    "trades": 1,
+    "wins": 1,
+    "losses": 0,
+    "winRate": 100,
+    "startBalance": 10000,
+    "finalEquity": 10017.791580122705,
+    "grossPnl": 17.791580122704545,
+    "maxDrawdownPct": 0.1595652968366175
+  },
+  "duration": 8
+}

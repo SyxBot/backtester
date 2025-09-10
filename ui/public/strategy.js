@@ -58,6 +58,12 @@ class StrategyBuilder {
             
             // Results
             resultsOutput: document.getElementById('results-output'),
+            optResultsDiv: document.getElementById('optimization-results'),
+            optResultsBody: document.getElementById('opt-results-body'),
+            exportCsvBtn: document.getElementById('export-csv-btn'),
+            exportPngBtn: document.getElementById('export-png-btn'),
+            equityChart: document.getElementById('equity-chart'),
+            equityChartContainer: document.getElementById('equity-chart-container'),
             
             // Modal
             saveModal: document.getElementById('save-modal'),
@@ -496,6 +502,8 @@ ${result.message}`;
                     <td>${metrics.totalTrades || 0}</td>
                     <td>${(metrics.winRate || 0).toFixed(1)}%</td>
                 `;
+                row.style.cursor = 'pointer';
+                row.addEventListener('click', () => this.showEquityCurve(params));
                 this.elements.optResultsBody.appendChild(row);
             });
         }
@@ -661,6 +669,130 @@ ${result.message}`;
                 ...this.getRiskManagementConfig()
             }
         };
+    }
+
+    async showEquityCurve(params) {
+        try {
+            // Run backtest with selected parameters
+            const config = this.compileStrategy({
+                ...this.currentConfig,
+                dataset: this.getDatasetConfig(),
+                params: {
+                    fast_ema: params.fastEma,
+                    slow_ema: params.slowEma,
+                    rsi_period: params.rsiLen,
+                    rsi_long_threshold: params.rsiLong,
+                    rsi_short_threshold: params.rsiShort || 60
+                }
+            });
+
+            const result = await API.runBacktest(config);
+            if (result.ok && result.trades) {
+                this.elements.equityChartContainer.style.display = 'block';
+                this.drawEquityCurve(result.trades, result.data);
+                this.currentEquityData = { trades: result.trades, metrics: result.data };
+            }
+        } catch (error) {
+            console.error('Error showing equity curve:', error);
+        }
+    }
+
+    drawEquityCurve(trades, metrics) {
+        const canvas = this.elements.equityChart;
+        const ctx = canvas.getContext('2d');
+        const width = canvas.width = 800;
+        const height = canvas.height = 300;
+        
+        // Clear canvas
+        ctx.clearRect(0, 0, width, height);
+        
+        if (!trades || trades.length === 0) return;
+        
+        // Generate equity curve from trades
+        const equityPoints = [];
+        let equity = metrics?.startBalance || 10000;
+        equityPoints.push({ t: new Date(trades[0].time).getTime(), y: equity });
+        
+        trades.forEach(trade => {
+            if (trade.side === 'SELL' && trade.pnl != null) {
+                equity = trade.equityAfter || (equity + trade.pnl);
+            }
+            equityPoints.push({ t: new Date(trade.time).getTime(), y: equity });
+        });
+        
+        // Scale data to canvas
+        const minTime = Math.min(...equityPoints.map(p => p.t));
+        const maxTime = Math.max(...equityPoints.map(p => p.t));
+        const minEquity = Math.min(...equityPoints.map(p => p.y)) * 0.995;
+        const maxEquity = Math.max(...equityPoints.map(p => p.y)) * 1.005;
+        
+        const margin = 40;
+        const chartWidth = width - 2 * margin;
+        const chartHeight = height - 2 * margin;
+        
+        // Draw equity line
+        ctx.strokeStyle = '#2196F3';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        
+        equityPoints.forEach((point, i) => {
+            const x = margin + (point.t - minTime) / (maxTime - minTime) * chartWidth;
+            const y = margin + (1 - (point.y - minEquity) / (maxEquity - minEquity)) * chartHeight;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        
+        // Draw trade markers
+        trades.forEach(trade => {
+            const x = margin + (new Date(trade.time).getTime() - minTime) / (maxTime - minTime) * chartWidth;
+            const tradeEquity = trade.equityAfter || equity;
+            const y = margin + (1 - (tradeEquity - minEquity) / (maxEquity - minEquity)) * chartHeight;
+            
+            ctx.fillStyle = trade.side === 'BUY' ? '#4CAF50' : '#F44336';
+            ctx.beginPath();
+            ctx.arc(x, y, 4, 0, 2 * Math.PI);
+            ctx.fill();
+        });
+        
+        // Draw axes
+        ctx.strokeStyle = '#666';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(margin, margin);
+        ctx.lineTo(margin, height - margin);
+        ctx.lineTo(width - margin, height - margin);
+        ctx.stroke();
+    }
+
+    exportCsv() {
+        const rows = this.elements.optResultsBody.querySelectorAll('tr');
+        let csv = 'Rank,Fast EMA,Slow EMA,RSI Len,RSI Long,Score,Trades,Win Rate\\n';
+        
+        rows.forEach(row => {
+            const cells = row.querySelectorAll('td');
+            const rowData = Array.from(cells).map(cell => cell.textContent).join(',');
+            csv += rowData + '\\n';
+        });
+        
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'optimization_results.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    exportPng() {
+        if (!this.elements.equityChart) return;
+        
+        const canvas = this.elements.equityChart;
+        const url = canvas.toDataURL('image/png');
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'equity_curve.png';
+        a.click();
     }
 }
 
