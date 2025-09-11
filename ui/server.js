@@ -272,9 +272,15 @@ app.get("/api/runs", async (req, res) => {
   }
 });
 
+// Health check endpoint
+app.get('/healthz', (req, res) => {
+  res.json({ ok: true });
+});
+
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`UI running on http://localhost:${PORT}`);
+const HOST = '0.0.0.0';
+app.listen(PORT, HOST, () => {
+  console.log(`✅ UI running on http://${HOST}:${PORT}`);
   console.log('Available API endpoints:');
   console.log('  POST /run - Legacy backtest endpoint');
   console.log('  GET /api/templates - Strategy templates');
