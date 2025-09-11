@@ -1,5 +1,6 @@
 // data/sources.js — pluggable OHLC fetchers (return [{ts, open, high, low, close, volume}])
 import fetch from "node-fetch";
+import { getCandles } from '../server/services/datasources/index.js';
 
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
@@ -96,15 +97,27 @@ export async function fetchBinanceOHLC({ symbol = "SOLUSDT", interval = "1h", st
   return out;
 }
 
-// Adapter: pick source based on config
+// Adapter: pick source based on config with multi-exchange fallback
 export async function fetchOHLC({ source, symbol, interval, startISO, endISO }) {
-  if (source === "kraken") {
-    const intervalMin = typeof interval === "string" ? parseInt(interval, 10) : interval;
-    return fetchKrakenOHLC({ symbol, intervalMin, startISO, endISO });
+  // normalize interval to adapter format
+  let intv = typeof interval === 'number'
+    ? (interval % 60 === 0 && interval >= 60 ? `${interval/60}h` : `${interval}m`)
+    : String(interval);
+  
+  // normalize symbols to UI format (BASE/QUOTE) when possible
+  const toUiSymbol = (s) => s.includes('/') ? s : (s.match(/^([A-Z]+)(USDT|USD|USDC|EUR|BTC)$/i) ? `${RegExp.$1.toUpperCase()}/${RegExp.$2.toUpperCase()}` : s);
+  const uiSymbol = toUiSymbol(symbol);
+  
+  const start = Date.parse(startISO);
+  const end = Date.parse(endISO);
+  
+  try {
+    const { data_source, candles } = await getCandles(source, uiSymbol, intv, start, end);
+    console.log(`✅ Fetched ${candles.length} candles from ${data_source} (fallback system)`);
+    return candles.map(c => ({ ts: c.t, open: c.o, high: c.h, low: c.l, close: c.c, volume: c.v }))
+                  .sort((a,b) => a.ts - b.ts);
+  } catch (error) {
+    console.error('❌ Multi-exchange fallback failed:', error.message);
+    throw error;
   }
-  if (source === "binance") {
-    const intv = typeof interval === "number" ? (interval + "m") : interval; // allow 60 -> "60m" (or just pass "1h" in config)
-    return fetchBinanceOHLC({ symbol, interval: String(intv), startISO, endISO });
-  }
-  throw new Error(`Unknown source: ${source}`);
 }

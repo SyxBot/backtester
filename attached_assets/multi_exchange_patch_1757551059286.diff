@@ -1,0 +1,229 @@
+*** Begin Patch
+*** Add File: server/services/datasources/index.js
+@@
++// Registry and utilities for fetching candle data from multiple exchanges with fallback support.
++
++// Each adapter exports a getCandles(symbol, interval, start, end) function that returns an array
++// of objects: { t, o, h, l, c, v }.
++const adapters = {
++  binance: require('./binance'),
++  kraken: require('./kraken'),
++  coinbase: require('./coinbase'),
++  kucoin: require('./kucoin'),
++  bybit: require('./bybit'),
++  okx: require('./okx')
++};
++
++/**
++ * Map a UI symbol (e.g. SOL/USD) to the format expected by each exchange.
++ */
++function mapSymbol(exchange, uiSymbol) {
++  const [base, quote] = uiSymbol.split('/');
++  switch (exchange) {
++    case 'binance':
++      return `${base}${quote === 'USD' ? 'USDT' : quote}`;
++    case 'coinbase':
++      return `${base}-${quote}`;
++    default:
++      return uiSymbol.replace('/', '');
++  }
++}
++
++/**
++ * Fetch candle data from a primary exchange with fallback support.  Exchanges are tried in the
++ * order specified by DATA_FALLBACK_ORDER, with the selected exchange (if provided) tried first.
++ * Only HTTP 429/5xx errors trigger a retry on the next fallback exchange.
++ *
++ * @param {string} exchange Primary exchange identifier (e.g. binance, kraken).
++ * @param {string} symbol UI symbol (e.g. SOL/USD).
++ * @param {string} interval Candle interval (e.g. 1m, 1h, 1d).
++ * @param {number} start Epoch ms start time.
++ * @param {number} end Epoch ms end time.
++ * @returns {Promise<{ data_source: string, candles: Array }>}
++ */
++async function getCandles(exchange, symbol, interval, start, end) {
++  let sources = process.env.DATA_FALLBACK_ORDER
++    ? process.env.DATA_FALLBACK_ORDER.split(',').map(s => s.trim()).filter(Boolean)
++    : ['coinbase','kucoin','bybit','okx','binance','kraken'];
++  if (exchange) {
++    const idx = sources.indexOf(exchange);
++    if (idx >= 0) sources.splice(idx, 1);
++    sources.unshift(exchange);
++  }
++  let lastError;
++  for (const source of sources) {
++    try {
++      const adapter = adapters[source];
++      const mapped = mapSymbol(source, symbol);
++      const candles = await adapter.getCandles(mapped, interval, start, end);
++      return { data_source: source, candles };
++    } catch (err) {
++      lastError = err;
++      // retry on rate limit or server errors
++      if (err && err.response && err.response.status && [429,500,502,503].includes(err.response.status)) {
++        continue;
++      }
++    }
++  }
++  throw lastError || new Error('All data sources failed');
++}
++
++module.exports = { getCandles, mapSymbol };
+*** End Patch
+*** Add File: server/services/datasources/binance.js
+@@
++/**
++ * Fetch candles from Binance public API. Returns array of { t, o, h, l, c, v }.
++ */
++
++async function getCandles(symbol, interval, start, end) {
++  const url = `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${interval}&startTime=${start}&endTime=${end}`;
++  const res = await fetch(url);
++  if (!res.ok) throw new Error(`Binance error ${res.status}`);
++  const data = await res.json();
++  return data.map(row => ({
++    t: row[0],
++    o: parseFloat(row[1]),
++    h: parseFloat(row[2]),
++    l: parseFloat(row[3]),
++    c: parseFloat(row[4]),
++    v: parseFloat(row[5]),
++  }));
++}
++
++module.exports = { getCandles };
+*** End Patch
+*** Add File: server/services/datasources/kraken.js
+@@
++/**
++ * Fetch candles from Kraken public API. Returns array of { t, o, h, l, c, v }.
++ */
++
++async function getCandles(symbol, interval, start, end) {
++  const pair = symbol.replace('/', '');
++  const url = `https://api.kraken.com/0/public/OHLC?pair=${pair}&interval=${interval}&since=${Math.floor(start / 1000)}`;
++  const res = await fetch(url);
++  if (!res.ok) throw new Error(`Kraken error ${res.status}`);
++  const { result } = await res.json();
++  const key = Object.keys(result).find(k => k !== 'last');
++  return result[key]
++    .map(row => ({
++      t: row[0] * 1000,
++      o: parseFloat(row[1]),
++      h: parseFloat(row[2]),
++      l: parseFloat(row[3]),
++      c: parseFloat(row[4]),
++      v: parseFloat(row[6]),
++    }))
++    .filter(candle => candle.t <= end);
++}
++
++module.exports = { getCandles };
+*** End Patch
+*** Add File: server/services/datasources/coinbase.js
+@@
++/**
++ * Fetch candles from Coinbase public API. Returns array of { t, o, h, l, c, v }.
++ */
++
++async function getCandles(symbol, interval, start, end) {
++  const granularityMap = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 };
++  const granularity = granularityMap[interval] || 60;
++  const url = `https://api.exchange.coinbase.com/products/${symbol}/candles?granularity=${granularity}&start=${new Date(start).toISOString()}&end=${new Date(end).toISOString()}`;
++  const res = await fetch(url);
++  if (!res.ok) throw new Error(`Coinbase error ${res.status}`);
++  const data = await res.json();
++  return data.map(row => ({
++    t: row[0] * 1000,
++    l: row[1],
++    h: row[2],
++    o: row[3],
++    c: row[4],
++    v: row[5],
++  }));
++}
++
++module.exports = { getCandles };
+*** End Patch
+*** Add File: server/services/datasources/kucoin.js
+@@
++/**
++ * Fetch candles from KuCoin public API. Returns array of { t, o, h, l, c, v }.
++ */
++
++async function getCandles(symbol, interval, start, end) {
++  const url = `https://api.kucoin.com/api/v1/market/candles?type=${interval}&symbol=${symbol}&startAt=${Math.floor(start / 1000)}&endAt=${Math.floor(end / 1000)}`;
++  const res = await fetch(url);
++  if (!res.ok) throw new Error(`KuCoin error ${res.status}`);
++  const { data } = await res.json();
++  return data.map(row => ({
++    t: row[0] * 1000,
++    o: parseFloat(row[1]),
++    c: parseFloat(row[2]),
++    h: parseFloat(row[3]),
++    l: parseFloat(row[4]),
++    v: parseFloat(row[5]),
++  }));
++}
++
++module.exports = { getCandles };
+*** End Patch
+*** Add File: server/services/datasources/bybit.js
+@@
++/**
++ * Fetch candles from Bybit public API. Returns array of { t, o, h, l, c, v }.
++ */
++
++async function getCandles(symbol, interval, start, end) {
++  const url = `https://api.bybit.com/v2/public/kline/list?symbol=${symbol}&interval=${interval}&from=${Math.floor(start / 1000)}&limit=2000`;
++  const res = await fetch(url);
++  if (!res.ok) throw new Error(`Bybit error ${res.status}`);
++  const { result } = await res.json();
++  return result
++    .map(row => ({
++      t: row.open_time * 1000,
++      o: parseFloat(row.open),
++      h: parseFloat(row.high),
++      l: parseFloat(row.low),
++      c: parseFloat(row.close),
++      v: parseFloat(row.volume),
++    }))
++    .filter(candle => candle.t <= end);
++}
++
++module.exports = { getCandles };
+*** End Patch
+*** Add File: server/services/datasources/okx.js
+@@
++/**
++ * Fetch candles from OKX public API. Returns array of { t, o, h, l, c, v }.
++ */
++
++async function getCandles(symbol, interval, start, end) {
++  const url = `https://www.okx.com/api/v5/market/candles?instId=${symbol}&bar=${interval}&after=${start}&before=${end}`;
++  const res = await fetch(url);
++  if (!res.ok) throw new Error(`OKX error ${res.status}`);
++  const { data } = await res.json();
++  return data.map(row => ({
++    t: parseInt(row[0], 10),
++    o: parseFloat(row[1]),
++    h: parseFloat(row[2]),
++    l: parseFloat(row[3]),
++    c: parseFloat(row[4]),
++    v: parseFloat(row[5]),
++  }));
++}
++
++module.exports = { getCandles };
+*** End Patch
+*** Update File: .env.example
+@@
+ # Example .env file
+ # Add your environment variables here
++
++# Order in which to try exchanges when fetching market data.
++# The selected exchange will be tried first followed by the remaining exchanges in this list.
++# Supported values: coinbase, kucoin, bybit, okx, binance, kraken
++DATA_FALLBACK_ORDER=coinbase,kucoin,bybit,okx,binance,kraken
+*** End Patch
+*** End Patch
