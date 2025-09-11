@@ -141,6 +141,17 @@
                         <label>Stop Loss (%): <input type="number" id="stop-loss" min="0" max="20" value="0" step="0.1" placeholder="0 = disabled"></label>
                         <label>Take Profit (%): <input type="number" id="take-profit" min="0" max="50" value="0" step="0.1" placeholder="0 = disabled"></label>
                     </div>
+                    <div class="param-row">
+                        <label>ATR Period: <input type="number" id="atr-period" min="5" max="50" value="14" step="1"></label>
+                        <label>ATR Multiplier: <input type="number" id="atr-mult" min="1" max="5" value="2" step="0.5"></label>
+                    </div>
+                    <div class="param-row">
+                        <label>Trailing Stop (%): <input type="number" id="trailing-stop" min="0" max="10" value="0" step="0.1" placeholder="0 = disabled"></label>
+                        <label>Daily Loss Halt (%): <input type="number" id="daily-halt" min="1" max="20" value="5" step="0.5"></label>
+                    </div>
+                    <div class="param-row">
+                        <label>Max Exposure (%): <input type="number" id="max-exposure" min="10" max="100" value="100" step="5"></label>
+                    </div>
                 </div>
             </section>
 

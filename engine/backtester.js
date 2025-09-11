@@ -1,6 +1,7 @@
 // engine/backtester.js — core loop, fills, CSV, webhook, returns results for UI
 import fs from "fs";
 import fetch from "node-fetch";
+import { RiskManager } from "./risk.js";
 
 export async function runBacktest({ candles, strategy, config }) {
   const {
@@ -19,6 +20,9 @@ export async function runBacktest({ candles, strategy, config }) {
   } = config;
 
   if (!candles?.length) throw new Error("No candles provided");
+
+  // Initialize risk manager
+  const riskMgr = new RiskManager(config);
 
   let cash = startBalance;
   let pos = 0;

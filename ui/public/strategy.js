@@ -47,6 +47,11 @@ class StrategyBuilder {
             maxRisk: document.getElementById('max-risk'),
             stopLoss: document.getElementById('stop-loss'),
             takeProfit: document.getElementById('take-profit'),
+            atrPeriod: document.getElementById('atr-period'),
+            atrMult: document.getElementById('atr-mult'),
+            trailingStop: document.getElementById('trailing-stop'),
+            dailyHalt: document.getElementById('daily-halt'),
+            maxExposure: document.getElementById('max-exposure'),
             
             // Actions
             saveStrategyBtn: document.getElementById('save-strategy-btn'),
@@ -585,7 +590,12 @@ ${result.message}`;
             position_size: parseFloat(this.elements.positionSize?.value || 100),
             max_risk: parseFloat(this.elements.maxRisk?.value || 2),
             stop_loss: parseFloat(this.elements.stopLoss?.value || 0),
-            take_profit: parseFloat(this.elements.takeProfit?.value || 0)
+            take_profit: parseFloat(this.elements.takeProfit?.value || 0),
+            atr_period: parseInt(this.elements.atrPeriod?.value || 14),
+            atr_mult: parseFloat(this.elements.atrMult?.value || 2),
+            trailing_stop: parseFloat(this.elements.trailingStop?.value || 0),
+            daily_halt: parseFloat(this.elements.dailyHalt?.value || 5),
+            max_exposure: parseFloat(this.elements.maxExposure?.value || 100)
         };
     }
 
