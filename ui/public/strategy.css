@@ -1,0 +1,26 @@
+/* Minimal, dependency-free UI polish */
+:root{
+  --bg:#0f1115; --card:#151822; --text:#e8eaf2; --muted:#9aa3b2;
+  --accent:#6ea8fe; --ok:#2ecc71; --warn:#f1c40f; --err:#e74c3c;
+  --border:#222738; --gap:12px; --radius:10px;
+}
+[data-theme="light"]{
+  --bg:#f7f8fb; --card:#ffffff; --text:#11131a; --muted:#4b5565; --border:#e7eaf3;
+}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,Segoe UI,Roboto,Ubuntu}
+#app-header{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--border)}
+#layout{display:grid;grid-template-columns:1.1fr 1fr;gap:16px;padding:16px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+.grid.two{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}
+.row{display:flex;flex-wrap:wrap}.gap{gap:var(--gap)}.gap-sm{gap:6px}.vcenter{align-items:center}
+label{display:flex;flex-direction:column;gap:6px;color:var(--muted)} input,select,button{border-radius:8px;border:1px solid var(--border);padding:10px;background:transparent;color:var(--text)}
+button{cursor:pointer} button:disabled{opacity:.6;cursor:not-allowed}
+.badge{display:inline-block;margin-top:10px;padding:4px 8px;border-radius:999px;background:#1d2536;border:1px solid var(--border);color:var(--muted);font-size:12px}
+#action-bar{position:sticky;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;background:linear-gradient(180deg, rgba(0,0,0,0) 0%, var(--bg) 20%, var(--bg) 100%);border-top:1px solid var(--border)}
+#toast-wrap{position:fixed;right:12px;bottom:64px;display:flex;flex-direction:column;gap:8px;z-index:1000}
+.toast{background:var(--card);border:1px solid var(--border);padding:10px 12px;color:var(--text);border-radius:8px;min-width:220px;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.toast.ok{border-color:var(--ok)} .toast.warn{border-color:var(--warn)} .toast.err{border-color:var(--err)}
+#loader{position:fixed;inset:0;background:rgba(0,0,0,.35);display:grid;place-items:center;z-index:999}
+.spinner{width:44px;height:44px;border:4px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (max-width: 980px){#layout{grid-template-columns:1fr} .grid.two{grid-template-columns:1fr}}

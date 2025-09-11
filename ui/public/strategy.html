@@ -4,251 +4,136 @@
     <meta charset="utf-8">
     <title>Strategy Builder - SolanaBacktester</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="strategy.css">
 </head>
 <body>
-    <h1>Strategy Builder</h1>
-    
-    <div class="builder-layout">
-        <!-- Left Column: Templates & Parameters -->
-        <div class="left-column">
-            <section class="templates-section">
-                <h3>Strategy Templates</h3>
-                <div class="template-groups">
-                    <div class="template-group">
-                        <h4>Scalping</h4>
-                        <div id="scalping-templates" class="template-list"></div>
-                    </div>
-                    <div class="template-group">
-                        <h4>Intraday</h4>
-                        <div id="intraday-templates" class="template-list"></div>
-                    </div>
-                    <div class="template-group">
-                        <h4>Swing</h4>
-                        <div id="swing-templates" class="template-list"></div>
-                    </div>
-                </div>
-                <button id="load-template-btn">Load Template</button>
-            </section>
+<!-- Backtester UI -->
+<header id="app-header">
+  <h1>Backtest Strategy Builder</h1>
+  <div id="theme-toggle-wrap">
+    <button id="theme-toggle" aria-label="Toggle theme">🌓</button>
+  </div>
+</header>
 
-            <section class="parameters-section">
-                <h3>Strategy Parameters</h3>
-                
-                <!-- User-friendly parameter controls -->
-                <div class="parameter-controls">
-                    <div class="param-group">
-                        <h4>📈 EMA (Exponential Moving Average)</h4>
-                        <div class="param-row">
-                            <label>Fast EMA Period: <input type="number" id="param-fastEma" min="1" max="50" value="12"></label>
-                            <label>Slow EMA Period: <input type="number" id="param-slowEma" min="10" max="200" value="26"></label>
-                        </div>
-                    </div>
-                    
-                    <div class="param-group">
-                        <h4>📊 RSI (Relative Strength Index)</h4>
-                        <div class="param-row">
-                            <label>RSI Period: <input type="number" id="param-rsiLen" min="2" max="50" value="14"></label>
-                            <label>Long Threshold: <input type="number" id="param-rsiLong" min="10" max="50" value="40"></label>
-                            <label>Short Threshold: <input type="number" id="param-rsiShort" min="50" max="90" value="60"></label>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Advanced JSON editor (collapsible) -->
-                <details class="advanced-params">
-                    <summary>⚙️ Advanced JSON Editor</summary>
-                    <textarea id="parameters-editor" rows="8" cols="50" placeholder="Strategy parameters in JSON format"></textarea>
-                </details>
-            </section>
-        </div>
-
-        <!-- Right Column: Indicators & Actions -->
-        <div class="right-column">
-            <section class="indicators-section">
-                <h3>Indicator Palette</h3>
-                <div class="indicator-palette">
-                    <div class="indicator-item" data-indicator="EMA">EMA</div>
-                    <div class="indicator-item" data-indicator="SMA">SMA</div>
-                    <div class="indicator-item" data-indicator="RSI">RSI</div>
-                    <div class="indicator-item" data-indicator="MACD">MACD</div>
-                    <div class="indicator-item" data-indicator="ATR">ATR</div>
-                    <div class="indicator-item" data-indicator="Donchian">Donchian</div>
-                    <div class="indicator-item" data-indicator="BB">BB</div>
-                    <div class="indicator-item" data-indicator="VWAP">VWAP</div>
-                    <div class="indicator-item" data-indicator="ADX">ADX</div>
-                    <div class="indicator-item" data-indicator="Volume">Volume</div>
-                </div>
-                <button id="add-indicator-btn">Add Indicator</button>
-            </section>
-
-            <section class="backtest-config-section">
-                <h3>🎯 Dataset Selection</h3>
-                <div class="config-controls">
-                    <div class="param-row">
-                        <label>Exchange: 
-                            <select id="exchange">
-                                <option value="kraken" selected>Kraken</option>
-                                <option value="binance">Binance</option>
-                            </select>
-                        </label>
-                        <label>Interval: 
-                            <select id="interval">
-                                <option value="60" selected>1h</option>
-                                <option value="240">4h</option>
-                                <option value="1440">1d</option>
-                            </select>
-                        </label>
-                    </div>
-                    
-                    <div class="symbol-selection">
-                        <div class="symbol-presets">
-                            <h4>Popular Symbols:</h4>
-                            <div class="symbol-buttons">
-                                <button class="symbol-preset" data-symbol="BTCUSD">BTC/USD</button>
-                                <button class="symbol-preset" data-symbol="ETHUSD">ETH/USD</button>
-                                <button class="symbol-preset selected" data-symbol="SOLUSD">SOL/USD</button>
-                                <button class="symbol-preset" data-symbol="ADAUSD">ADA/USD</button>
-                                <button class="symbol-preset" data-symbol="DOGEUSD">DOGE/USD</button>
-                                <button class="symbol-preset" data-symbol="LINKUSD">LINK/USD</button>
-                            </div>
-                        </div>
-                        <label>Custom Symbol: <input type="text" id="symbol" value="SOLUSD" placeholder="e.g. BTCUSD, ETHUSD"></label>
-                    </div>
-                    
-                    <div class="param-row">
-                        <label>Start Date: <input type="date" id="start-date" value="2025-07-15"></label>
-                        <label>End Date: <input type="date" id="end-date" value="2025-09-01"></label>
-                    </div>
-                    <div class="param-row">
-                        <label><input type="checkbox" id="walk-forward-enabled"> Walk-Forward Analysis</label>
-                    </div>
-                    <div id="walk-forward-controls" class="param-row" style="display: none;">
-                        <label>Window Days: <input type="number" id="window-days" value="30" min="14" max="90"></label>
-                        <label>Step Days: <input type="number" id="step-days" value="7" min="1" max="30"></label>
-                        <label>OOS Ratio: <input type="number" id="oos-ratio" value="0.3" min="0.1" max="0.5" step="0.1"></label>
-                    </div>
-                </div>
-            </section>
-
-            <section class="risk-management-section">
-                <h3>⚡ Risk Management</h3>
-                <div class="config-controls">
-                    <div class="param-row">
-                        <label>Position Size (%): <input type="number" id="position-size" min="1" max="100" value="100" step="1"></label>
-                        <label>Max Risk (%): <input type="number" id="max-risk" min="0.1" max="10" value="2" step="0.1"></label>
-                    </div>
-                    <div class="param-row">
-                        <label>Stop Loss (%): <input type="number" id="stop-loss" min="0" max="20" value="0" step="0.1" placeholder="0 = disabled"></label>
-                        <label>Take Profit (%): <input type="number" id="take-profit" min="0" max="50" value="0" step="0.1" placeholder="0 = disabled"></label>
-                    </div>
-                    <div class="param-row">
-                        <label>ATR Period: <input type="number" id="atr-period" min="5" max="50" value="14" step="1"></label>
-                        <label>ATR Multiplier: <input type="number" id="atr-mult" min="1" max="5" value="2" step="0.5"></label>
-                    </div>
-                    <div class="param-row">
-                        <label>Trailing Stop (%): <input type="number" id="trailing-stop" min="0" max="10" value="0" step="0.1" placeholder="0 = disabled"></label>
-                        <label>Daily Loss Halt (%): <input type="number" id="daily-halt" min="1" max="20" value="5" step="0.5"></label>
-                    </div>
-                    <div class="param-row">
-                        <label>Max Exposure (%): <input type="number" id="max-exposure" min="10" max="100" value="100" step="5"></label>
-                    </div>
-                </div>
-            </section>
-
-            <section class="optimization-section">
-                <h3>🔧 Optimization</h3>
-                <div class="config-controls">
-                    <div class="param-row">
-                        <label>Algorithm: 
-                            <select id="opt-algorithm">
-                                <option value="grid" selected>Grid Search</option>
-                                <option value="random">Random Search</option>
-                            </select>
-                        </label>
-                        <label>Max Trials: <input type="number" id="max-trials" min="5" max="100" value="20" step="5"></label>
-                        <label>Time Limit (min): <input type="number" id="time-limit" min="1" max="60" value="5" step="1"></label>
-                    </div>
-                    <div class="param-row">
-                        <label>Objective: 
-                            <select id="objective-metric">
-                                <option value="sharpe" selected>Sharpe Ratio</option>
-                                <option value="profit">Total Profit</option>
-                                <option value="winrate">Win Rate</option>
-                                <option value="pf">Profit Factor</option>
-                                <option value="sortino">Sortino Ratio</option>
-                                <option value="mindd">Min Drawdown</option>
-                            </select>
-                        </label>
-                    </div>
-                    <div class="param-bounds">
-                        <h4>Parameter Bounds:</h4>
-                        <div class="param-row">
-                            <label>Fast EMA: <input type="number" id="fast-ema-min" value="5" min="1" max="50"> to <input type="number" id="fast-ema-max" value="20" min="1" max="50"> step <input type="number" id="fast-ema-step" value="1" min="1" max="5" style="width:50px"></label>
-                            <label>Slow EMA: <input type="number" id="slow-ema-min" value="15" min="10" max="100"> to <input type="number" id="slow-ema-max" value="40" min="10" max="100"> step <input type="number" id="slow-ema-step" value="2" min="1" max="10" style="width:50px"></label>
-                        </div>
-                        <div class="param-row">
-                            <label>RSI Period: <input type="number" id="rsi-len-min" value="10" min="2" max="30"> to <input type="number" id="rsi-len-max" value="20" min="2" max="30"> step <input type="number" id="rsi-len-step" value="2" min="1" max="5" style="width:50px"></label>
-                            <label>RSI Long: <input type="number" id="rsi-long-min" value="20" min="10" max="50"> to <input type="number" id="rsi-long-max" value="50" min="10" max="50"> step <input type="number" id="rsi-long-step" value="5" min="1" max="10" style="width:50px"></label>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <section class="actions-section">
-                <h3>Actions</h3>
-                <div class="action-buttons">
-                    <button id="save-strategy-btn">Save Strategy</button>
-                    <button id="import-strategy-btn">Import Strategy</button>
-                    <input type="file" id="import-file" accept=".json,.yaml,.yml" style="display: none;">
-                    <button id="run-backtest-btn">Run Backtest</button>
-                    <button id="optimize-btn">Optimize</button>
-                    <button id="reset-btn">Reset Results</button>
-                </div>
-            </section>
-
-            <section class="results-section">
-                <h3>Results</h3>
-                <div id="results-container">
-                    <pre id="results-output">Ready to build strategy...</pre>
-                </div>
-                <div id="optimization-progress" style="display: none; margin: 10px 0; padding: 10px; background: #f0f8ff; border-radius: 4px;">
-                    <div style="display: flex; align-items: center; gap: 10px;">
-                        <div class="spinner" style="width: 16px; height: 16px; border: 2px solid #ddd; border-top: 2px solid #2196F3; border-radius: 50%; animation: spin 1s linear infinite;"></div>
-                        <span id="progress-text">Optimizing...</span>
-                    </div>
-                </div>
-                <div id="optimization-results" style="display: none;">
-                    <h4>Optimization Results <button id="export-csv-btn" style="font-size: 12px; margin-left: 10px;">Export CSV</button></h4>
-                    <table id="opt-results-table">
-                        <thead>
-                            <tr><th onclick="sortTable(0)">Rank</th><th onclick="sortTable(1)">Fast EMA</th><th onclick="sortTable(2)">Slow EMA</th><th onclick="sortTable(3)">RSI Len</th><th onclick="sortTable(4)">RSI Long</th><th onclick="sortTable(5)">Score</th><th onclick="sortTable(6)">Trades</th><th onclick="sortTable(7)">Win Rate</th></tr>
-                        </thead>
-                        <tbody id="opt-results-body"></tbody>
-                    </table>
-                </div>
-                <div id="equity-chart-container" style="display: none; margin-top: 20px;">
-                    <h4>Equity Curve <button id="export-png-btn" style="font-size: 12px; margin-left: 10px;">Export PNG</button></h4>
-                    <canvas id="equity-chart" width="800" height="300" style="border: 1px solid #ddd; width: 100%; max-width: 800px;"></canvas>
-                </div>
-            </section>
-        </div>
+<!-- ===== Layout: left = config, right = results ===== -->
+<main id="layout">
+  <section id="config">
+    <!-- Templates / Presets -->
+    <div class="card" id="preset-card">
+      <h2>Templates</h2>
+      <div class="row gap">
+        <button class="preset-btn" data-preset="scalp">Scalp</button>
+        <button class="preset-btn" data-preset="intraday">Intraday</button>
+        <button class="preset-btn" data-preset="swing">Swing</button>
+        <button id="load-last">Load Last</button>
+      </div>
     </div>
 
-    <!-- Save Strategy Modal -->
-    <div id="save-modal" class="modal">
-        <div class="modal-content">
-            <h3>Save Strategy</h3>
-            <label>Strategy Name:</label>
-            <input type="text" id="strategy-name-input" placeholder="My Custom Strategy">
-            <div class="modal-actions">
-                <button id="confirm-save-btn">Save</button>
-                <button id="cancel-save-btn">Cancel</button>
-            </div>
-        </div>
+    <!-- Dataset -->
+    <div class="card" id="dataset-card">
+      <h2>Dataset</h2>
+      <div class="grid two">
+        <label>Source
+          <select id="dataset-source">
+            <option value="coinbase">Coinbase</option>
+            <option value="kucoin">KuCoin</option>
+            <option value="bybit">Bybit</option>
+            <option value="okx">OKX</option>
+            <option value="binance">Binance</option>
+            <option value="kraken">Kraken</option>
+          </select>
+        </label>
+        <label>Symbol
+          <input id="symbol" placeholder="e.g. SOL/USD" />
+        </label>
+        <label>Interval
+          <input id="interval" placeholder="e.g. 5m, 15m, 1h" />
+        </label>
+        <label>Start (UTC)
+          <input id="start" type="datetime-local" />
+        </label>
+        <label>End (UTC)
+          <input id="end" type="datetime-local" />
+        </label>
+      </div>
+      <div class="row gap">
+        <label class="row gap-sm vcenter">
+          <input type="checkbox" id="use-csv" />
+          <span>Use CSV upload</span>
+        </label>
+        <input type="file" id="csv-file" accept=".csv" disabled />
+      </div>
+      <div id="data-badge" class="badge" title="Active data source">Data: —</div>
     </div>
 
-    <script src="api.js"></script>
-    <script src="sortTable.js"></script>
-    <script src="strategy.js"></script>
+    <!-- Strategy -->
+    <div class="card" id="strategy-card">
+      <h2>Strategy (EMA/RSI)</h2>
+      <div class="grid two">
+        <label>Fast EMA
+          <input id="ema-fast" type="number" min="2" max="200" step="1" value="12" />
+        </label>
+        <label>Slow EMA
+          <input id="ema-slow" type="number" min="5" max="400" step="1" value="26" />
+        </label>
+        <label>RSI Len
+          <input id="rsi-len" type="number" min="2" max="100" step="1" value="14" />
+        </label>
+        <label>RSI Long ≤
+          <input id="rsi-long" type="number" min="1" max="99" step="1" value="30" />
+        </label>
+      </div>
+    </div>
+
+    <!-- Engine -->
+    <div class="card" id="engine-card">
+      <h2>Engine</h2>
+      <div class="grid two">
+        <label>Balance
+          <input id="balance" type="number" min="10" step="10" value="1000" />
+        </label>
+        <label>Fee (bps)
+          <input id="fee" type="number" min="0" step="1" value="10" />
+        </label>
+        <label>Slippage (bps)
+          <input id="slippage" type="number" min="0" step="1" value="5" />
+        </label>
+        <label>n8n URL
+          <input id="n8n-url" placeholder="optional webhook" />
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <section id="results">
+    <div class="card">
+      <h2>Summary</h2>
+      <div id="summary">—</div>
+    </div>
+    <div class="card">
+      <h2>Trades</h2>
+      <div id="trades">—</div>
+    </div>
+  </section>
+</main>
+
+<!-- Sticky action bar -->
+<footer id="action-bar">
+  <div class="left">
+    <button id="run-btn">Run Backtest</button>
+    <button id="opt-btn">Optimize</button>
+  </div>
+  <div class="right">
+    <span id="status-text">Idle</span>
+  </div>
+</footer>
+
+<!-- Toasts & Loader -->
+<div id="toast-wrap" aria-live="polite"></div>
+<div id="loader" hidden>
+  <div class="spinner" aria-label="Loading"></div>
+</div>
+
+<script src="./strategy.js"></script>
 </body>
 </html>
